@@ -52,7 +52,7 @@ function gerarBotoesAleatorios(menuAtual) {
 }
 
 // =========================================
-// MENU DO DONO (NOVO DESIGN)
+// MENU DO DONO
 // =========================================
 export async function executeMenuOwner(ctx) {
   const { reply, sender, client, jid, msg } = ctx;
@@ -290,21 +290,38 @@ export async function executeFotoMenu(ctx) {
 }
 
 // =========================================
-// COMANDO: !addcoins @user <valor>
+// COMANDO: !addcoins (AGORA ACEITA RESPOSTA E MENÇÃO)
 // =========================================
 export async function executeAddCoins(ctx) {
   const { reply, sender, msg, q } = ctx;
 
   if (!isOwner(sender)) return reply('❌ Apenas o dono pode usar este comando.');
 
-  const mentions = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
-  if (mentions.length === 0) {
-    return reply(`💸 Use: ${PREFIX}addcoins @user <valor>\nExemplo: ${PREFIX}addcoins @joao 500`);
+  const contextInfo = msg.message?.extendedTextMessage?.contextInfo;
+  const mentions = contextInfo?.mentionedJid || [];
+  const repliedUser = contextInfo?.participant;
+
+  let alvo = null;
+  let valorStr = '';
+
+  // 1. Verifica se marcou alguém
+  if (mentions.length > 0) {
+    alvo = mentions[0];
+    const partes = q.trim().split(/\s+/);
+    valorStr = partes[1];
+  } 
+  // 2. Se não marcou, verifica se respondeu a mensagem de alguém
+  else if (repliedUser) {
+    alvo = repliedUser;
+    valorStr = q.trim().split(/\s+/)[0];
   }
 
-  const alvo = mentions[0];
-  const partes = q.trim().split(/\s+/);
-  const valor = parseInt(partes[1]);
+  // Se não encontrou ninguém, mostra como usar
+  if (!alvo) {
+    return reply(`💸 *COMO USAR*\n\nMencione alguém: ${PREFIX}addcoins @user <valor>\nOU responda a mensagem com: ${PREFIX}addcoins <valor>`);
+  }
+
+  const valor = parseInt(valorStr);
 
   if (!valor || valor <= 0) return reply('❌ Valor inválido. Use um número positivo.');
 
@@ -324,21 +341,38 @@ export async function executeAddCoins(ctx) {
 }
 
 // =========================================
-// COMANDO: !rmcoins @user <valor>
+// COMANDO: !rmcoins (AGORA ACEITA RESPOSTA E MENÇÃO)
 // =========================================
 export async function executeRmCoins(ctx) {
   const { reply, sender, msg, q } = ctx;
 
   if (!isOwner(sender)) return reply('❌ Apenas o dono pode usar este comando.');
 
-  const mentions = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
-  if (mentions.length === 0) {
-    return reply(`💸 Use: ${PREFIX}rmcoins @user <valor>\nExemplo: ${PREFIX}rmcoins @joao 500`);
+  const contextInfo = msg.message?.extendedTextMessage?.contextInfo;
+  const mentions = contextInfo?.mentionedJid || [];
+  const repliedUser = contextInfo?.participant;
+
+  let alvo = null;
+  let valorStr = '';
+
+  // 1. Verifica se marcou alguém
+  if (mentions.length > 0) {
+    alvo = mentions[0];
+    const partes = q.trim().split(/\s+/);
+    valorStr = partes[1];
+  } 
+  // 2. Se não marcou, verifica se respondeu a mensagem de alguém
+  else if (repliedUser) {
+    alvo = repliedUser;
+    valorStr = q.trim().split(/\s+/)[0];
   }
 
-  const alvo = mentions[0];
-  const partes = q.trim().split(/\s+/);
-  const valor = parseInt(partes[1]);
+  // Se não encontrou ninguém, mostra como usar
+  if (!alvo) {
+    return reply(`💸 *COMO USAR*\n\nMencione alguém: ${PREFIX}rmcoins @user <valor>\nOU responda a mensagem com: ${PREFIX}rmcoins <valor>`);
+  }
+
+  const valor = parseInt(valorStr);
 
   if (!valor || valor <= 0) return reply('❌ Valor inválido. Use um número positivo.');
 
