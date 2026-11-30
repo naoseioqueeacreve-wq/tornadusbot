@@ -34,13 +34,21 @@ const EDIFICIOS = {
 // CONFIGURAÇÕES DE PROPOSTAS (INVESTIDORES E EVENTOS)
 // =========================================
 const PROPOSTAS_CIDADE = [
-  { id: 'shop_p', tipo: 'Investidor', nome: 'Shopping Pequeno', emoji: '🏬', nivelMin: 1, oferta: 300000, popBonus: 500, felicidade: -5, rendaBonus: 100 },
-  { id: 'shop_m', tipo: 'Investidor', nome: 'Shopping Médio', emoji: '🏪', nivelMin: 3, oferta: 1000000, popBonus: 2000, felicidade: -10, rendaBonus: 300 },
-  { id: 'shop_g', tipo: 'Investidor', nome: 'Shopping Grande', emoji: '🏬', nivelMin: 6, oferta: 3500000, popBonus: 8000, felicidade: -20, rendaBonus: 1000 },
+  // EVENTOS
   { id: 'circo', tipo: 'Evento', nome: 'Circo da Alegria', emoji: '🎪', nivelMin: 1, oferta: 150000, popBonus: 200, felicidade: 20, rendaBonus: 0 },
   { id: 'show', tipo: 'Evento', nome: 'Show da Anitta', emoji: '🎤', nivelMin: 2, oferta: 400000, popBonus: 500, felicidade: 15, rendaBonus: 50 },
   { id: 'parque', tipo: 'Evento', nome: 'Parque de Diversões', emoji: '🎡', nivelMin: 4, oferta: 1200000, popBonus: 1500, felicidade: 30, rendaBonus: 100 },
-  { id: 'festival', tipo: 'Evento', nome: 'Festival de Rock', emoji: '🎸', nivelMin: 5, oferta: 2500000, popBonus: 3000, felicidade: 25, rendaBonus: 200 }
+  { id: 'festival', tipo: 'Evento', nome: 'Festival de Rock', emoji: '🎸', nivelMin: 5, oferta: 2500000, popBonus: 3000, felicidade: 25, rendaBonus: 200 },
+  
+  // INVESTIDORES
+  { id: 'shop_p', tipo: 'Investidor', nome: 'Shopping Pequeno', emoji: '🏬', nivelMin: 1, oferta: 300000, popBonus: 500, felicidade: -5, rendaBonus: 100 },
+  { id: 'zoo', tipo: 'Investidor', nome: 'Zoológico Municipal', emoji: '🦁', nivelMin: 2, oferta: 800000, popBonus: 1200, felicidade: 20, rendaBonus: 50 },
+  { id: 'hotel_fazenda', tipo: 'Investidor', nome: 'Hotel Fazenda', emoji: '🏨', nivelMin: 2, oferta: 600000, popBonus: 1000, felicidade: 5, rendaBonus: 150 },
+  { id: 'shop_m', tipo: 'Investidor', nome: 'Shopping Médio', emoji: '🏪', nivelMin: 3, oferta: 1000000, popBonus: 2000, felicidade: -10, rendaBonus: 300 },
+  { id: 'parque_aquatico', tipo: 'Investidor', nome: 'Parque Aquático', emoji: '🌊', nivelMin: 3, oferta: 1200000, popBonus: 2000, felicidade: 25, rendaBonus: 100 },
+  { id: 'hotel_luxo', tipo: 'Investidor', nome: 'Hotel 5 Estrelas', emoji: '🏩', nivelMin: 4, oferta: 1800000, popBonus: 3000, felicidade: 10, rendaBonus: 400 },
+  { id: 'shop_g', tipo: 'Investidor', nome: 'Shopping Grande', emoji: '🏬', nivelMin: 6, oferta: 3500000, popBonus: 8000, felicidade: -20, rendaBonus: 1000 },
+  { id: 'parque_tecnologico', tipo: 'Investidor', nome: 'Parque Tecnológico', emoji: '💻', nivelMin: 7, oferta: 6000000, popBonus: 5000, felicidade: 5, rendaBonus: 2000 }
 ];
 
 // =========================================
@@ -190,7 +198,7 @@ export async function executeCidade(ctx) {
 }
 
 // =========================================
-// COMANDO: !propostas
+// COMANDO: !propostas (AGORA À PROVA DE FALHAS)
 // =========================================
 export async function executePropostas(ctx) {
   const { reply, sender, client, msg, jid } = ctx;
@@ -201,6 +209,7 @@ export async function executePropostas(ctx) {
   const agora = Date.now();
   const INTERVALO = 60 * 60 * 1000; // 1 hora
 
+  // 1. Se já tem uma proposta pendente, mostra ela
   if (cidade.propostaAtual) {
     const p = cidade.propostaAtual;
     const texto = `🤝 *PROPOSTA DE ${p.tipo.toUpperCase()}*\n\n` +
@@ -209,6 +218,8 @@ export async function executePropostas(ctx) {
       `👥 População: +${p.popBonus}\n` +
       `😊 Felicidade: ${p.felicidade > 0 ? '+' : ''}${p.felicidade}\n` +
       `📈 Renda: +${p.rendaBonus}\n\n` +
+      `Para aceitar digite: *${PREFIX}cidade aceitar*\n` +
+      `Para recusar digite: *${PREFIX}cidade recusar*\n` +
       `O que você deseja fazer?`;
 
     const botoes = [
@@ -216,14 +227,20 @@ export async function executePropostas(ctx) {
       botaoResposta('❌ Recusar', `${PREFIX}cidade recusar`)
     ];
 
-    return await enviarBotoes(client, jid, { corpo: texto, rodape: '© Pikachu Bot', mencoes: [sender], botoes }, msg);
+    try {
+      return await enviarBotoes(client, jid, { corpo: texto, rodape: '© Pikachu Bot', mencoes: [sender], botoes }, msg);
+    } catch {
+      return reply(texto); // Se o botão falhar, manda o texto puro
+    }
   }
 
+  // 2. Se não tem, verifica o tempo de espera (1 hora)
   if (agora - (cidade.ultimaProposta || 0) < INTERVALO) {
     const restante = Math.ceil((INTERVALO - (agora - cidade.ultimaProposta)) / 60000);
     return reply(`⏳ Os investidores estão ocupados. Aguarde *${restante} minutos* para a próxima proposta.`);
   }
 
+  // 3. Gera uma nova proposta
   const propostasValidas = PROPOSTAS_CIDADE.filter(p => p.nivelMin <= nivel);
   const propostaSorteada = propostasValidas[Math.floor(Math.random() * propostasValidas.length)];
 
@@ -237,6 +254,8 @@ export async function executePropostas(ctx) {
     `💰 Oferta: *${propostaSorteada.oferta.toLocaleString('pt-BR')} coins*\n` +
     `👥 População: +${propostaSorteada.popBonus}\n` +
     `😊 Felicidade: ${propostaSorteada.felicidade > 0 ? '+' : ''}${propostaSorteada.felicidade}\n\n` +
+    `Para aceitar digite: *${PREFIX}cidade aceitar*\n` +
+    `Para recusar digite: *${PREFIX}cidade recusar*\n` +
     `O que você deseja fazer?`;
 
   const botoes = [
@@ -285,7 +304,7 @@ export async function executeRecusarProposta(ctx) {
 }
 
 // =========================================
-// COMANDO: !lojacidade (AGORA COM TEXTO DE SEGURANÇA)
+// COMANDO: !lojacidade
 // =========================================
 export async function executeLojaCidade(ctx) {
   const { reply, sender, client, msg, jid } = ctx;
@@ -293,7 +312,6 @@ export async function executeLojaCidade(ctx) {
 
   if (!cidade) return reply(`❌ Você precisa criar uma cidade primeiro! Use: ${PREFIX}criarcidade`);
 
-  // 1. Monta o texto de segurança com a lista completa (caso o botão falhe)
   let texto = `🏪 *LOJA DA CIDADE*\n\n` +
     `💰 *Tesouro:* ${(cidade.banco || 0).toLocaleString('pt-BR')} coins\n\n` +
     `Adquira melhorias e construções:\n\n`;
@@ -318,7 +336,6 @@ export async function executeLojaCidade(ctx) {
 
   texto += `💡 *COMO COMPRAR:*\nUse: ${PREFIX}comprarconstrucao <id>\nExemplo: ${PREFIX}comprarconstrucao casa_simples`;
 
-  // 2. Tenta enviar com os botões de lista
   const secoes = [
     { titulo: "🏘️ 𝘾𝘼𝙎𝘼𝙎 𝙀 𝙋𝙍𝙀𝘿𝙄𝙊𝙎 ↴", linhas: ['casa_simples', 'casa_luxo', 'apartamento', 'condominio'].map(k => criarLinhaLoja(k, cidade)) },
     { titulo: "🏬 𝘾𝙊𝙈𝙀𝙍𝘾𝙄𝘼𝙄𝙎 ↴", linhas: ['mercado', 'predio_comercial', 'banco_central'].map(k => criarLinhaLoja(k, cidade)) },
@@ -336,7 +353,6 @@ export async function executeLojaCidade(ctx) {
       botoes 
     }, msg);
   } catch {
-    // Se o botão falhar, manda o texto completo que criamos acima
     return reply(texto);
   }
 }
@@ -402,7 +418,7 @@ export async function executeCriarCidade(ctx) {
   novaCidade.construindo = {};
   novaCidade.banco = 0;
   novaCidade.ultimoImposto = 0;
-  novaCidade.ultimaProposta = Date.now();
+  novaCidade.ultimaProposta = 0; // Força a gerar uma proposta nova
   salvarCidade(sender, novaCidade);
 
   return reply(`🏙️ *CIDADE FUNDADA!*\n\n👑 Nome: *${nome}*\n💰 Custo: ${CUSTO.toLocaleString('pt-BR')} coins\n\n💡 Use ${PREFIX}menucidade para ver as opções.`);
@@ -525,4 +541,4 @@ export async function executeMelhorarEstrutura(ctx) {
 
 export async function executeProposta(ctx) {
   return executePropostas(ctx);
-         }
+                         }
