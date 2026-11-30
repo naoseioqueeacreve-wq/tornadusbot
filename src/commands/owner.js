@@ -9,8 +9,6 @@ import {
 import { getNomePadraoGlobal, setNomePadraoGlobal } from '../functions/iaGrupoDB.js';
 import fs from 'node:fs';
 import path from 'node:path';
-
-// 🕹️ IMPORTAÇÃO DO SISTEMA DE BOTÕES
 import { enviarBotoes, botaoResposta } from '../functions/botoes.js';
 
 // =========================================
@@ -61,9 +59,7 @@ export async function executeMenuOwner(ctx) {
     return reply('❌ Você não tem permissão para acessar este menu.');
   }
 
-  const statusAtual = botStatus === 'online'
-    ? '🟢 ONLINE'
-    : '🔒 RESTRITO';
+  const statusAtual = botStatus === 'online' ? '🟢 ONLINE' : '🔒 RESTRITO';
 
   const menuText =
     `╭━━━〔 👑 𝗠𝗘𝗡𝗨 𝗗𝗢 𝗗𝗢𝗡𝗢 👑 〕━━━╮\n` +
@@ -290,7 +286,7 @@ export async function executeFotoMenu(ctx) {
 }
 
 // =========================================
-// COMANDO: !addcoins (AGORA ACEITA RESPOSTA E MENÇÃO)
+// COMANDO: !addcoins (CORRIGIDO)
 // =========================================
 export async function executeAddCoins(ctx) {
   const { reply, sender, msg, q } = ctx;
@@ -304,21 +300,28 @@ export async function executeAddCoins(ctx) {
   let alvo = null;
   let valorStr = '';
 
-  // 1. Verifica se marcou alguém
+  const partes = q.trim().split(/\s+/);
+
+  // 1. Se marcou alguém, o alvo é a menção e o valor é o último argumento
   if (mentions.length > 0) {
     alvo = mentions[0];
-    const partes = q.trim().split(/\s+/);
-    valorStr = partes[1];
+    valorStr = partes[partes.length - 1];
   } 
-  // 2. Se não marcou, verifica se respondeu a mensagem de alguém
+  // 2. Se respondeu uma mensagem, verifica se é a si mesmo para evitar bug de LID/JID
   else if (repliedUser) {
-    alvo = repliedUser;
-    valorStr = q.trim().split(/\s+/)[0];
-  }
-
-  // Se não encontrou ninguém, mostra como usar
-  if (!alvo) {
-    return reply(`💸 *COMO USAR*\n\nMencione alguém: ${PREFIX}addcoins @user <valor>\nOU responda a mensagem com: ${PREFIX}addcoins <valor>`);
+    const numSender = sender.split('@')[0].split(':')[0];
+    const numReplied = repliedUser.split('@')[0].split(':')[0];
+    
+    if (numSender === numReplied) {
+      alvo = sender; // Salva na mesma conta do usuário atual
+    } else {
+      alvo = repliedUser;
+    }
+    valorStr = partes[0];
+  } else {
+    // 3. Se não marcou nem respondeu, dá para ele mesmo (dono)
+    alvo = sender;
+    valorStr = partes[0];
   }
 
   const valor = parseInt(valorStr);
@@ -333,15 +336,15 @@ export async function executeAddCoins(ctx) {
 
   return reply(
     `✅ *COINS ADICIONADAS*\n\n` +
-    `👤 Usuário: @${alvo.split('@')[0]}\n` +
-    `💰 Adicionado: *+${valor}*\n` +
-    `💼 Novo saldo: ${userAlvo.coins}`,
+    `👤 Usuário: @${alvo.split('@')[0].split(':')[0]}\n` +
+    `💰 Adicionado: *+${valor.toLocaleString('pt-BR')}*\n` +
+    `💼 Novo saldo: ${userAlvo.coins.toLocaleString('pt-BR')}`,
     { mentions: [alvo] }
   );
 }
 
 // =========================================
-// COMANDO: !rmcoins (AGORA ACEITA RESPOSTA E MENÇÃO)
+// COMANDO: !rmcoins (CORRIGIDO)
 // =========================================
 export async function executeRmCoins(ctx) {
   const { reply, sender, msg, q } = ctx;
@@ -355,21 +358,25 @@ export async function executeRmCoins(ctx) {
   let alvo = null;
   let valorStr = '';
 
-  // 1. Verifica se marcou alguém
+  const partes = q.trim().split(/\s+/);
+
   if (mentions.length > 0) {
     alvo = mentions[0];
-    const partes = q.trim().split(/\s+/);
-    valorStr = partes[1];
+    valorStr = partes[partes.length - 1];
   } 
-  // 2. Se não marcou, verifica se respondeu a mensagem de alguém
   else if (repliedUser) {
-    alvo = repliedUser;
-    valorStr = q.trim().split(/\s+/)[0];
-  }
-
-  // Se não encontrou ninguém, mostra como usar
-  if (!alvo) {
-    return reply(`💸 *COMO USAR*\n\nMencione alguém: ${PREFIX}rmcoins @user <valor>\nOU responda a mensagem com: ${PREFIX}rmcoins <valor>`);
+    const numSender = sender.split('@')[0].split(':')[0];
+    const numReplied = repliedUser.split('@')[0].split(':')[0];
+    
+    if (numSender === numReplied) {
+      alvo = sender; 
+    } else {
+      alvo = repliedUser;
+    }
+    valorStr = partes[0];
+  } else {
+    alvo = sender;
+    valorStr = partes[0];
   }
 
   const valor = parseInt(valorStr);
@@ -385,9 +392,9 @@ export async function executeRmCoins(ctx) {
 
   return reply(
     `✅ *COINS REMOVIDAS*\n\n` +
-    `👤 Usuário: @${alvo.split('@')[0]}\n` +
-    `💸 Removido: *-${remover}*\n` +
-    `💼 Novo saldo: ${userAlvo.coins}`,
+    `👤 Usuário: @${alvo.split('@')[0].split(':')[0]}\n` +
+    `💸 Removido: *-${remover.toLocaleString('pt-BR')}*\n` +
+    `💼 Novo saldo: ${userAlvo.coins.toLocaleString('pt-BR')}`,
     { mentions: [alvo] }
   );
 }
