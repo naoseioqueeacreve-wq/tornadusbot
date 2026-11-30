@@ -15,79 +15,78 @@ const EDIFICIOS = {
   casa_simples: { 
     nome: 'Casa Simples', 
     emoji: '🏠', 
-    preco: 50000, 
+    preco: 115000, 
     tempoMs: 1 * 60 * 60 * 1000, // 1 Hora
     bonus: '+10 População' 
-  },
-  casa_luxo: { 
-    nome: 'Casa de Luxo', 
-    emoji: '🏡', 
-    preco: 150000, 
-    tempoMs: 6 * 60 * 60 * 1000, // 6 Horas
-    bonus: '+500 Impostos' 
-  },
-  apartamento: { 
-    nome: 'Apartamento', 
-    emoji: '🏢', 
-    preco: 500000, 
-    tempoMs: 12 * 60 * 60 * 1000, // 12 Horas
-    bonus: '+50 População' 
-  },
-  condominio: { 
-    nome: 'Condomínio de Luxo', 
-    emoji: '🏘️', 
-    preco: 1500000, 
-    tempoMs: 1 * 24 * 60 * 60 * 1000, // 1 Dia
-    bonus: '+200 População, +2.000 Impostos' 
-  },
-  predio_comercial: { 
-    nome: 'Prédio Comercial', 
-    emoji: '🏬', 
-    preco: 3000000, 
-    tempoMs: 2 * 24 * 60 * 60 * 1000, // 2 Dias
-    bonus: '+5% em impostos' 
-  },
-  banco_central: { 
-    nome: 'Banco Central', 
-    emoji: '🏦', 
-    preco: 10000000, 
-    tempoMs: 3 * 24 * 60 * 60 * 1000, // 3 Dias
-    bonus: '+10% em impostos' 
-  },
-  prefeitura: { 
-    nome: 'Prefeitura', 
-    emoji: '🏛️', 
-    preco: 250000, 
-    tempoMs: 4 * 60 * 60 * 1000, // 4 Horas
-    bonus: '+ 5.000 coins no limite de impostos' 
   },
   mercado: { 
     nome: 'Mercado Central', 
     emoji: '🏪', 
-    preco: 100000, 
+    preco: 150000, 
     tempoMs: 2 * 60 * 60 * 1000, // 2 Horas
     bonus: '+ 10% de bônus na coleta de impostos' 
+  },
+  casa_luxo: { 
+    nome: 'Casa de Luxo', 
+    emoji: '🏡', 
+    preco: 250000, 
+    tempoMs: 6 * 60 * 60 * 1000, // 6 Horas
+    bonus: '+500 Impostos' 
+  },
+  prefeitura: { 
+    nome: 'Prefeitura', 
+    emoji: '🏛️', 
+    preco: 500000, 
+    tempoMs: 4 * 60 * 60 * 1000, // 4 Horas
+    bonus: '+ 5.000 coins no limite de impostos' 
   },
   quartel: { 
     nome: 'Quartel General', 
     emoji: '🛡️', 
-    preco: 400000, 
+    preco: 750000, 
     tempoMs: 8 * 60 * 60 * 1000, // 8 Horas
     bonus: '+ 20% de defesa contra outros jogadores' 
   },
   estadio: { 
     nome: 'Estádio', 
     emoji: '🏟️', 
-    preco: 600000, 
+    preco: 1200000, 
     tempoMs: 12 * 60 * 60 * 1000, // 12 Horas
     bonus: '+ 15% de coins em trabalhos e apostas' 
+  },
+  apartamento: { 
+    nome: 'Apartamento', 
+    emoji: '🏢', 
+    preco: 1500000, 
+    tempoMs: 12 * 60 * 60 * 1000, // 12 Horas
+    bonus: '+50 População' 
+  },
+  condominio: { 
+    nome: 'Condomínio de Luxo', 
+    emoji: '🏘️', 
+    preco: 3000000, 
+    tempoMs: 1 * 24 * 60 * 60 * 1000, // 1 Dia
+    bonus: '+200 População, +2.000 Impostos' 
+  },
+  predio_comercial: { 
+    nome: 'Prédio Comercial', 
+    emoji: '🏬', 
+    preco: 5000000, 
+    tempoMs: 2 * 24 * 60 * 60 * 1000, // 2 Dias
+    bonus: '+5% em impostos' 
+  },
+  banco_central: { 
+    nome: 'Banco Central', 
+    emoji: '🏦', 
+    preco: 15000000, 
+    tempoMs: 3 * 24 * 60 * 60 * 1000, // 3 Dias
+    bonus: '+10% em impostos' 
   }
 };
 
 // =========================================
 // FUNÇÕES AUXILIARES
 // =========================================
-// Formata o tempo (ms) para exibir bonito (ex: "1d 2h 30m")
 function formatarTempo(ms) {
   if (ms <= 0) return 'Pronto!';
   const seg = Math.floor(ms / 1000);
@@ -102,7 +101,6 @@ function formatarTempo(ms) {
   return txt.trim() || 'Menos de 1m';
 }
 
-// Verifica se as construções que estavam em andamento já terminaram
 function atualizarConstrucoes(sender) {
   const cidade = getCidade(sender);
   if (!cidade || !cidade.construindo) return cidade;
@@ -112,7 +110,6 @@ function atualizarConstrucoes(sender) {
 
   for (const [id, info] of Object.entries(cidade.construindo)) {
     if (agora >= info.terminaEm) {
-      // A construção terminou!
       if (!cidade.edificios) cidade.edificios = {};
       cidade.edificios[id] = true;
       delete cidade.construindo[id];
@@ -122,6 +119,56 @@ function atualizarConstrucoes(sender) {
 
   if (mudou) salvarCidade(sender, cidade);
   return cidade;
+}
+
+// =========================================
+// MENU SEPARADO DA CIDADE
+// =========================================
+export async function executeMenuCidade(ctx) {
+  const { client, msg, sender, jid } = ctx;
+
+  const texto = `╭━━━〔 🏙️ *MENU CIDADE* 〕━━━╮\n` +
+    `┃\n` +
+    `┃  Bem-vindo ao sistema de cidades!\n` +
+    `┃  Aqui você pode criar sua própria\n` +
+    `┃  metrópole, construir prédios e\n` +
+    `┃  arrecadar impostos.\n` +
+    `┃\n` +
+    `┃  💰 *Custo para fundar:* 2.500.000\n` +
+    `┃\n` +
+    `╰━━━━━━━━━━━━━━━━━━━━╯`;
+
+  const secoes = [
+    {
+      titulo: "🏙️ 𝙂𝙀𝙍𝙀𝙉𝘾𝙄𝘼𝙍 ↴",
+      linhas: [
+        { titulo: "🏙️ MINHA CIDADE", descricao: "Ver status e construções", tag: "Status", id: `${PREFIX}cidade` },
+        { titulo: "🏪 LOJA DA CIDADE", descricao: "Comprar prédios e casas", tag: "Loja", id: `${PREFIX}lojacidade` },
+        { titulo: "💵 COLETAR IMPOSTOS", descricao: "Arrecadar dinheiro da cidade", tag: "Impostos", id: `${PREFIX}coletarimpostos` }
+      ]
+    },
+    {
+      titulo: "📊 𝙊𝙐𝙏𝙍𝙊𝙎 ↴",
+      linhas: [
+        { titulo: "🏆 RANKING DE CIDADES", descricao: "Ver as cidades mais ricas", tag: "Ranking", id: `${PREFIX}rankingcidade` },
+        { titulo: "🏗️ CRIAR CIDADE", descricao: "Fundar uma nova cidade (2.5M)", tag: "Criar", id: `${PREFIX}criarcidade` }
+      ]
+    }
+  ];
+
+  const botoes = [ botaoLista('『 𝑨𝑩𝑹𝑰𝑹 𝑴𝑬𝑵𝑼 』', secoes) ];
+
+  try {
+    await enviarBotoes(client, jid, {
+      titulo: '🏙️ Sistema de Cidades',
+      corpo: texto,
+      rodape: '© Pikachu Bot',
+      mencoes: [sender],
+      botoes
+    }, msg);
+  } catch {
+    return ctx.reply(texto);
+  }
 }
 
 // =========================================
@@ -203,7 +250,6 @@ export async function executeLojaCidade(ctx) {
     `💰 *Tesouro da Cidade:* ${(cidade.banco || 0).toLocaleString('pt-BR')} coins\n\n` +
     `Adquira melhorias e construções para sua cidade:\n`;
 
-  // Cria as seções da lista (Dividida por categorias)
   const secoes = [
     {
       titulo: "🏘️ 𝘾𝘼𝙎𝘼𝙎 𝙀 𝙋𝙍𝙀𝘿𝙄𝙊𝙎 ↴",
@@ -287,7 +333,6 @@ export async function executeComprarConstrucao(ctx) {
     return reply(`❌ O(a) *${edificio.nome}* já está em construção!`);
   }
 
-  // Verifica se tem saldo no tesouro da cidade
   if ((cidade.banco || 0) < edificio.preco) {
     return reply(
       `❌ *SALDO INSUFICIENTE*\n\n` +
@@ -298,7 +343,6 @@ export async function executeComprarConstrucao(ctx) {
     );
   }
 
-  // Desconta e inicia a construção
   cidade.banco -= edificio.preco;
   if (!cidade.construindo) cidade.construindo = {};
   
@@ -319,7 +363,7 @@ export async function executeComprarConstrucao(ctx) {
 }
 
 // =========================================
-// COMANDO: !criarcidade
+// COMANDO: !criarcidade (AGORA CUSTA 2.5M)
 // =========================================
 export async function executeCriarCidade(ctx) {
   const { reply, sender, q } = ctx;
@@ -332,7 +376,7 @@ export async function executeCriarCidade(ctx) {
   if (!nome) return reply(`❌ Use: ${PREFIX}criarcidade <nome da cidade>`);
   if (nome.length > 20) return reply('❌ O nome deve ter no máximo 20 caracteres.');
 
-  const CUSTO = 100000;
+  const CUSTO = 2500000; // 2.5 Milhões
   if (user.coins < CUSTO) {
     return reply(`❌ Criar uma cidade custa ${CUSTO.toLocaleString('pt-BR')} coins.\n💼 Seu saldo: ${user.coins.toLocaleString('pt-BR')}`);
   }
@@ -346,7 +390,7 @@ export async function executeCriarCidade(ctx) {
     `🏙️ *CIDADE FUNDADA!*\n\n` +
     `👑 Nome: *${nome}*\n` +
     `💰 Custo: ${CUSTO.toLocaleString('pt-BR')} coins\n\n` +
-    `💡 Use ${PREFIX}cidade para ver os status.\n` +
+    `💡 Use ${PREFIX}menucidade para ver as opções.\n` +
     `💡 Use ${PREFIX}lojacidade para construir melhorias.`
   );
 }
@@ -417,4 +461,4 @@ export async function executeRankingCidade(ctx) {
   }
 
   return reply(texto, { mentions: cidades.map(c => c.dono) });
-}
+      }
