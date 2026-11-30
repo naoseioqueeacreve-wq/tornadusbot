@@ -15,7 +15,7 @@ import {
 } from '../functions/cidadeDB.js'; 
 
 // =========================================
-// CONFIGURAÇÕES DOS EDIFÍCIOS E TEMPOS (NOVO SISTEMA)
+// CONFIGURAÇÕES DOS EDIFÍCIOS E TEMPOS
 // =========================================
 const EDIFICIOS = {
   casa_simples: { nome: 'Casa Simples', emoji: '🏠', preco: 115000, tempoMs: 1 * 60 * 60 * 1000, bonus: '+10 População' },
@@ -31,6 +31,22 @@ const EDIFICIOS = {
 };
 
 // =========================================
+// CONFIGURAÇÕES DE PROPOSTAS (INVESTIDORES E EVENTOS)
+// =========================================
+const PROPOSTAS_CIDADE = [
+  // INVESTIDORES
+  { id: 'shop_p', tipo: 'Investidor', nome: 'Shopping Pequeno', emoji: '🏬', nivelMin: 1, oferta: 300000, popBonus: 500, felicidade: -5, rendaBonus: 100 },
+  { id: 'shop_m', tipo: 'Investidor', nome: 'Shopping Médio', emoji: '🏪', nivelMin: 3, oferta: 1000000, popBonus: 2000, felicidade: -10, rendaBonus: 300 },
+  { id: 'shop_g', tipo: 'Investidor', nome: 'Shopping Grande', emoji: '🏬', nivelMin: 6, oferta: 3500000, popBonus: 8000, felicidade: -20, rendaBonus: 1000 },
+  
+  // EVENTOS
+  { id: 'circo', tipo: 'Evento', nome: 'Circo da Alegria', emoji: '🎪', nivelMin: 1, oferta: 150000, popBonus: 200, felicidade: 20, rendaBonus: 0 },
+  { id: 'show', tipo: 'Evento', nome: 'Show da Anitta', emoji: '🎤', nivelMin: 2, oferta: 400000, popBonus: 500, felicidade: 15, rendaBonus: 50 },
+  { id: 'parque', tipo: 'Evento', nome: 'Parque de Diversões', emoji: '🎡', nivelMin: 4, oferta: 1200000, popBonus: 1500, felicidade: 30, rendaBonus: 100 },
+  { id: 'festival', tipo: 'Evento', nome: 'Festival de Rock', emoji: '🎸', nivelMin: 5, oferta: 2500000, popBonus: 3000, felicidade: 25, rendaBonus: 200 }
+];
+
+// =========================================
 // FUNÇÕES AUXILIARES
 // =========================================
 function formatarTempo(ms) {
@@ -39,7 +55,6 @@ function formatarTempo(ms) {
   const min = Math.floor(seg / 60);
   const hrs = Math.floor(min / 60);
   const dias = Math.floor(hrs / 24);
-  
   let txt = '';
   if (dias > 0) txt += `${dias}d `;
   if (hrs % 24 > 0) txt += `${hrs % 24}h `;
@@ -50,7 +65,6 @@ function formatarTempo(ms) {
 function atualizarConstrucoes(sender) {
   const cidade = getCidade(sender);
   if (!cidade || !cidade.construindo) return cidade;
-
   let mudou = false;
   const agora = Date.now();
 
@@ -62,7 +76,6 @@ function atualizarConstrucoes(sender) {
       mudou = true;
     }
   }
-
   if (mudou) salvarCidade(sender, cidade);
   return cidade;
 }
@@ -72,15 +85,20 @@ function atualizarConstrucoes(sender) {
 // =========================================
 export async function executeMenuCidade(ctx) {
   const { client, msg, sender, jid } = ctx;
+  const cidade = getCidade(sender);
 
-  const texto = `╭━━━〔 🏙️ *MENU CIDADE* 〕━━━╮\n` +
+  let texto = `╭━━━〔 🏙️ *MENU CIDADE* 〕━━━╮\n` +
     `┃\n` +
     `┃  Bem-vindo ao sistema de cidades!\n` +
-    `┃  Aqui você pode criar sua própria\n` +
-    `┃  metrópole, construir prédios e\n` +
-    `┃  arrecadar impostos.\n` +
-    `┃\n` +
-    `┃  💰 *Custo para fundar:* 2.500.000\n` +
+    `┃\n`;
+
+  if (cidade && cidade.propostaAtual) {
+    texto += `┃  🔔 *Você tem uma proposta pendente!*\n` +
+             `┃  💡 Use ${PREFIX}propostas para ver.\n` +
+             `┃\n`;
+  }
+
+  texto += `┃  💰 *Custo para fundar:* 2.500.000\n` +
     `┃\n` +
     `╰━━━━━━━━━━━━━━━━━━━━╯`;
 
@@ -90,7 +108,8 @@ export async function executeMenuCidade(ctx) {
       linhas: [
         { titulo: "🏙️ MINHA CIDADE", descricao: "Ver status e construções", tag: "Status", id: `${PREFIX}cidade` },
         { titulo: "🏪 LOJA DA CIDADE", descricao: "Comprar prédios e casas", tag: "Loja", id: `${PREFIX}lojacidade` },
-        { titulo: "💵 COLETAR IMPOSTOS", descricao: "Arrecadar dinheiro da cidade", tag: "Impostos", id: `${PREFIX}coletarimpostos` }
+        { titulo: "💵 COLETAR IMPOSTOS", descricao: "Arrecadar dinheiro da cidade", tag: "Impostos", id: `${PREFIX}coletarimpostos` },
+        { titulo: "🤝 PROPOSTAS", descricao: "Ver investidores e eventos", tag: "Propostas", id: `${PREFIX}propostas` }
       ]
     },
     {
@@ -118,20 +137,16 @@ export async function executeMenuCidade(ctx) {
 }
 
 // =========================================
-// COMANDO: !cidade (VER STATUS UNIFICADO)
+// COMANDO: !cidade (VER STATUS)
 // =========================================
 export async function executeCidade(ctx) {
   const { reply, sender, client, msg, jid } = ctx;
   let cidade = atualizarConstrucoes(sender);
 
-  if (!cidade) {
-    return reply(`❌ Você ainda não tem uma cidade!\n💡 Crie uma usando: ${PREFIX}criarcidade <nome>`);
-  }
+  if (!cidade) return reply(`❌ Você ainda não tem uma cidade!\n💡 Crie uma usando: ${PREFIX}criarcidade <nome>`);
 
-  // Puxa informações do sistema antigo (caso existam)
   const pop = calcularPopulacao(cidade);
   const nivel = calcularNivelCidade(cidade);
-  const renda = calcularRenda(cidade);
   const felicidade = calcularFelicidade(cidade);
 
   const construcoesProntas = Object.keys(cidade.edificios || {}).filter(k => cidade.edificios[k] === true);
@@ -146,11 +161,14 @@ export async function executeCidade(ctx) {
     `┃ 💰 *Tesouro:* ${(cidade.banco || 0).toLocaleString('pt-BR')} coins\n` +
     `┃\n`;
 
+  if (cidade.propostaAtual) {
+    texto += `┃ 🔔 *PROPOSTA PENDENTE!*\n┃ 💡 Use ${PREFIX}propostas\n┃\n`;
+  }
+
   if (emConstrucao.length > 0) {
     texto += `┃ 🚧 *EM CONSTRUÇÃO:*\n`;
     for (const [id, info] of emConstrucao) {
-      const tempoRestante = info.terminaEm - Date.now();
-      texto += `┃ ⏳ ${EDIFICIOS[id].emoji} ${EDIFICIOS[id].nome} (${formatarTempo(tempoRestante)})\n`;
+      texto += `┃ ⏳ ${EDIFICIOS[id].emoji} ${EDIFICIOS[id].nome} (${formatarTempo(info.terminaEm - Date.now())})\n`;
     }
     texto += `┃\n`;
   }
@@ -165,69 +183,140 @@ export async function executeCidade(ctx) {
     }
   }
 
-  texto += `┃\n` +
-    `┃ 💡 Melhorias: ${PREFIX}lojacidade\n` +
-    `┃ 💵 Coletar Impostos: ${PREFIX}coletarimpostos\n` +
-    `┃\n` +
-    `╰━━━━━━━━━━━━━━━━━━━━╯`;
+  texto += `┃\n╰━━━━━━━━━━━━━━━━━━━━╯`;
 
   const botoes = [
-    botaoResposta('🏪 Loja da Cidade', `${PREFIX}lojacidade`),
-    botaoResposta('💵 Coletar Impostos', `${PREFIX}coletarimpostos`)
+    botaoResposta('🏪 Loja', `${PREFIX}lojacidade`),
+    botaoResposta('💵 Impostos', `${PREFIX}coletarimpostos`),
+    botaoResposta('🤝 Propostas', `${PREFIX}propostas`)
   ];
 
   try {
-    await enviarBotoes(client, jid, {
-      corpo: texto,
-      rodape: '© Pikachu Bot',
-      mencoes: [sender],
-      botoes
-    }, msg);
+    await enviarBotoes(client, jid, { corpo: texto, rodape: '© Pikachu Bot', mencoes: [sender], botoes }, msg);
   } catch {
     return reply(texto);
   }
 }
 
 // =========================================
-// COMANDO: !lojacidade (LOJA COM BOTÕES)
+// COMANDO: !propostas (VER E ACEITAR/RECUSAR)
+// =========================================
+export async function executePropostas(ctx) {
+  const { reply, sender, client, msg, jid } = ctx;
+  let cidade = getCidade(sender);
+  if (!cidade) return reply('❌ Você não tem uma cidade.');
+
+  const nivel = calcularNivelCidade(cidade).nivel;
+  const agora = Date.now();
+  const INTERVALO = 60 * 60 * 1000; // 1 hora
+
+  // 1. Se já tem uma proposta pendente, mostra ela com botões
+  if (cidade.propostaAtual) {
+    const p = cidade.propostaAtual;
+    const texto = `🤝 *PROPOSTA DE ${p.tipo.toUpperCase()}*\n\n` +
+      `${p.emoji} *${p.nome}*\n` +
+      `💰 Oferta: *${p.oferta.toLocaleString('pt-BR')} coins*\n` +
+      `👥 População: +${p.popBonus}\n` +
+      `😊 Felicidade: ${p.felicidade > 0 ? '+' : ''}${p.felicidade}\n` +
+      `📈 Renda: +${p.rendaBonus}\n\n` +
+      `O que você deseja fazer?`;
+
+    const botoes = [
+      botaoResposta('✅ Aceitar', `${PREFIX}cidade aceitar`),
+      botaoResposta('❌ Recusar', `${PREFIX}cidade recusar`)
+    ];
+
+    return await enviarBotoes(client, jid, { corpo: texto, rodape: '© Pikachu Bot', mencoes: [sender], botoes }, msg);
+  }
+
+  // 2. Se não tem, verifica se já passou 1 hora para gerar uma nova
+  if (agora - (cidade.ultimaProposta || 0) < INTERVALO) {
+    const restante = Math.ceil((INTERVALO - (agora - cidade.ultimaProposta)) / 60000);
+    return reply(`⏳ Os investidores estão ocupados. Aguarde *${restante} minutos* para a próxima proposta.`);
+  }
+
+  // 3. Gera uma nova proposta com base no nível da cidade
+  const propostasValidas = PROPOSTAS_CIDADE.filter(p => p.nivelMin <= nivel);
+  const propostaSorteada = propostasValidas[Math.floor(Math.random() * propostasValidas.length)];
+
+  cidade.propostaAtual = propostaSorteada;
+  cidade.ultimaProposta = agora;
+  salvarCidade(sender, cidade);
+
+  const texto = `🔔 *NOVA PROPOSTA RECEBIDA!*\n\n` +
+    `O tipo de proposta é: *${propostaSorteada.tipo}*\n\n` +
+    `${propostaSorteada.emoji} *${propostaSorteada.nome}*\n` +
+    `💰 Oferta: *${propostaSorteada.oferta.toLocaleString('pt-BR')} coins*\n` +
+    `👥 População: +${propostaSorteada.popBonus}\n` +
+    `😊 Felicidade: ${propostaSorteada.felicidade > 0 ? '+' : ''}${propostaSorteada.felicidade}\n\n` +
+    `O que você deseja fazer?`;
+
+  const botoes = [
+    botaoResposta('✅ Aceitar', `${PREFIX}cidade aceitar`),
+    botaoResposta('❌ Recusar', `${PREFIX}cidade recusar`)
+  ];
+
+  try {
+    await enviarBotoes(client, jid, { corpo: texto, rodape: '© Pikachu Bot', mencoes: [sender], botoes }, msg);
+  } catch {
+    return reply(texto);
+  }
+}
+
+// =========================================
+// COMANDO: !cidade aceitar / recusar
+// =========================================
+export async function executeAceitarProposta(ctx) {
+  const { reply, sender } = ctx;
+  const cidade = getCidade(sender);
+  if (!cidade || !cidade.propostaAtual) return reply('❌ Você não tem nenhuma proposta pendente.');
+
+  const p = cidade.propostaAtual;
+  
+  cidade.banco = (cidade.banco || 0) + p.oferta;
+  cidade.bonusPopulacao = (cidade.bonusPopulacao || 0) + p.popBonus;
+  cidade.bonusFelicidade = (cidade.bonusFelicidade || 0) + p.felicidade;
+  cidade.bonusRenda = (cidade.bonusRenda || 0) + p.rendaBonus;
+  
+  delete cidade.propostaAtual;
+  salvarCidade(sender, cidade);
+
+  return reply(`✅ *PROPOSTA ACEITA!*\n\nVocê aceitou a proposta de ${p.emoji} *${p.nome}*.\n💰 +${p.oferta.toLocaleString('pt-BR')} coins foram adicionados ao tesouro da cidade!`);
+}
+
+export async function executeRecusarProposta(ctx) {
+  const { reply, sender } = ctx;
+  const cidade = getCidade(sender);
+  if (!cidade || !cidade.propostaAtual) return reply('❌ Você não tem nenhuma proposta pendente.');
+
+  const p = cidade.propostaAtual;
+  delete cidade.propostaAtual;
+  salvarCidade(sender, cidade);
+
+  return reply(`❌ Você recusou a proposta de ${p.emoji} *${p.nome}*.`);
+}
+
+// =========================================
+// COMANDO: !lojacidade
 // =========================================
 export async function executeLojaCidade(ctx) {
   const { reply, sender, client, msg, jid } = ctx;
   const cidade = atualizarConstrucoes(sender);
 
-  if (!cidade) {
-    return reply(`❌ Você precisa criar uma cidade primeiro! Use: ${PREFIX}criarcidade`);
-  }
+  if (!cidade) return reply(`❌ Você precisa criar uma cidade primeiro! Use: ${PREFIX}criarcidade`);
 
-  let texto = `🏪 *LOJA DA CIDADE*\n\n` +
-    `💰 *Tesouro da Cidade:* ${(cidade.banco || 0).toLocaleString('pt-BR')} coins\n\n` +
-    `Adquira melhorias e construções para sua cidade:\n`;
+  let texto = `🏪 *LOJA DA CIDADE*\n\n💰 *Tesouro:* ${(cidade.banco || 0).toLocaleString('pt-BR')} coins\n\nAdquira melhorias e construções:`;
 
   const secoes = [
-    {
-      titulo: "🏘️ 𝘾𝘼𝙎𝘼𝙎 𝙀 𝙋𝙍𝙀𝘿𝙄𝙊𝙎 ↴",
-      linhas: ['casa_simples', 'casa_luxo', 'apartamento', 'condominio'].map(k => criarLinhaLoja(k, cidade))
-    },
-    {
-      titulo: "🏬 𝘾𝙊𝙈𝙀𝙍𝘾𝙄𝘼𝙄𝙎 ↴",
-      linhas: ['mercado', 'predio_comercial', 'banco_central'].map(k => criarLinhaLoja(k, cidade))
-    },
-    {
-      titulo: "🏛️ 𝙂𝙊𝙑𝙀𝙍𝙉𝙊 𝙀 𝙇𝘼𝙕𝙀𝙍 ↴",
-      linhas: ['prefeitura', 'quartel', 'estadio'].map(k => criarLinhaLoja(k, cidade))
-    }
+    { titulo: "🏘️ 𝘾𝘼𝙎𝘼𝙎 𝙀 𝙋𝙍𝙀𝘿𝙄𝙊𝙎 ↴", linhas: ['casa_simples', 'casa_luxo', 'apartamento', 'condominio'].map(k => criarLinhaLoja(k, cidade)) },
+    { titulo: "🏬 𝘾𝙊𝙈𝙀𝙍𝘾𝙄𝘼𝙄𝙎 ↴", linhas: ['mercado', 'predio_comercial', 'banco_central'].map(k => criarLinhaLoja(k, cidade)) },
+    { titulo: "🏛️ 𝙂𝙊𝙑𝙀𝙍𝙉𝙊 𝙀 𝙇𝘼𝙕𝙀𝙍 ↴", linhas: ['prefeitura', 'quartel', 'estadio'].map(k => criarLinhaLoja(k, cidade)) }
   ];
 
   const botoes = [ botaoLista('『 𝑨𝑩𝑹𝑰𝑹 𝑳𝑶𝑱𝑨 』', secoes) ];
 
   try {
-    await enviarBotoes(client, jid, {
-      titulo: '🏙️ Melhorias da Cidade',
-      corpo: texto,
-      rodape: '© Pikachu Bot',
-      mencoes: [sender],
-      botoes
-    }, msg);
+    await enviarBotoes(client, jid, { titulo: '🏙️ Melhorias', corpo: texto, rodape: '© Pikachu Bot', mencoes: [sender], botoes }, msg);
   } catch {
     return reply(texto);
   }
@@ -238,45 +327,36 @@ function criarLinhaLoja(id, cidade) {
   const jaTem = cidade.edificios && cidade.edificios[id];
   const construindo = cidade.construindo && cidade.construindo[id];
 
-  if (jaTem) {
-    return { titulo: `${v.emoji} ${v.nome}`, descricao: 'Já construído ✅', tag: "Construído", id: 'ja_construido' };
-  }
-
-  if (construindo) {
-    return { titulo: `${v.emoji} ${v.nome}`, descricao: `Em construção... (${formatarTempo(construindo.terminaEm - Date.now())})`, tag: "Construindo", id: 'em_construcao' };
-  }
-
+  if (jaTem) return { titulo: `${v.emoji} ${v.nome}`, descricao: 'Já construído ✅', tag: "Construído", id: 'ja_construido' };
+  if (construindo) return { titulo: `${v.emoji} ${v.nome}`, descricao: `Em construção... (${formatarTempo(construindo.terminaEm - Date.now())})`, tag: "Construindo", id: 'em_construcao' };
   return { titulo: `${v.emoji} ${v.nome}`, descricao: `Preço: ${v.preco.toLocaleString('pt-BR')} | Demora: ${formatarTempo(v.tempoMs)}`, tag: "Comprar", id: `${PREFIX}comprarconstrucao ${id}` };
 }
 
 // =========================================
-// COMANDO: !comprarconstrucao <id>
+// COMANDO: !comprarconstrucao
 // =========================================
 export async function executeComprarConstrucao(ctx) {
   const { reply, sender, q } = ctx;
   let cidade = atualizarConstrucoes(sender);
-  
   if (!cidade) return reply(`❌ Você não tem uma cidade.`);
 
   const edificioKey = q.trim().toLowerCase();
   const edificio = EDIFICIOS[edificioKey];
 
   if (!edificio) return reply('❌ Construção inválida.');
-
   if (cidade.edificios && cidade.edificios[edificioKey]) return reply(`❌ Você já construiu o(a) *${edificio.nome}*!`);
   if (cidade.construindo && cidade.construindo[edificioKey]) return reply(`❌ O(a) *${edificio.nome}* já está em construção!`);
 
   if ((cidade.banco || 0) < edificio.preco) {
-    return reply(`❌ *SALDO INSUFICIENTE*\n\n🏗️ Construção: ${edificio.emoji} ${edificio.nome}\n💰 Custo: ${edificio.preco.toLocaleString('pt-BR')} coins\n🏦 Seu tesouro: ${(cidade.banco || 0).toLocaleString('pt-BR')} coins\n\n💡 Deposite moedas na cidade primeiro!`);
+    return reply(`❌ *SALDO INSUFICIENTE*\n\n🏗️ Obra: ${edificio.emoji} ${edificio.nome}\n💰 Custo: ${edificio.preco.toLocaleString('pt-BR')}\n🏦 Seu tesouro: ${(cidade.banco || 0).toLocaleString('pt-BR')}`);
   }
 
   cidade.banco -= edificio.preco;
   if (!cidade.construindo) cidade.construindo = {};
-  
   cidade.construindo[edificioKey] = { terminaEm: Date.now() + edificio.tempoMs };
   salvarCidade(sender, cidade);
 
-  return reply(`🚧 *CONSTRUÇÃO INICIADA!*\n\n🏗️ Obra: ${edificio.emoji} *${edificio.nome}*\n💰 Custo pago: ${edificio.preco.toLocaleString('pt-BR')} coins\n⏳ Tempo de espera: *${formatarTempo(edificio.tempoMs)}*\n\n✨ Bônus ao terminar: ${edificio.bonus}\n\n💡 Use ${PREFIX}cidade para acompanhar o tempo.`);
+  return reply(`🚧 *CONSTRUÇÃO INICIADA!*\n\n🏗️ Obra: ${edificio.emoji} *${edificio.nome}*\n💰 Custo pago: ${edificio.preco.toLocaleString('pt-BR')} coins\n⏳ Tempo: *${formatarTempo(edificio.tempoMs)}*\n\n✨ Bônus: ${edificio.bonus}`);
 }
 
 // =========================================
@@ -285,7 +365,6 @@ export async function executeComprarConstrucao(ctx) {
 export async function executeCriarCidade(ctx) {
   const { reply, sender, q } = ctx;
   const user = getUsuario(sender);
-
   const jaTem = getCidade(sender);
   if (jaTem) return reply(`❌ Você já tem uma cidade chamada *${jaTem.nome}*!`);
 
@@ -304,6 +383,7 @@ export async function executeCriarCidade(ctx) {
   novaCidade.construindo = {};
   novaCidade.banco = 0;
   novaCidade.ultimoImposto = 0;
+  novaCidade.ultimaProposta = Date.now(); // Inicia o timer da proposta
   salvarCidade(sender, novaCidade);
 
   return reply(`🏙️ *CIDADE FUNDADA!*\n\n👑 Nome: *${nome}*\n💰 Custo: ${CUSTO.toLocaleString('pt-BR')} coins\n\n💡 Use ${PREFIX}menucidade para ver as opções.`);
@@ -315,7 +395,6 @@ export async function executeCriarCidade(ctx) {
 export async function executeColetarImpostos(ctx) {
   const { reply, sender } = ctx;
   const cidade = atualizarConstrucoes(sender);
-
   if (!cidade) return reply(`❌ Você não tem uma cidade.`);
 
   const agora = Date.now();
@@ -323,15 +402,13 @@ export async function executeColetarImpostos(ctx) {
 
   if (agora - (cidade.ultimoImposto || 0) < cooldown) {
     const restante = Math.ceil((cooldown - (agora - cidade.ultimoImposto)) / 60000);
-    return reply(`⏳ A prefeitura está fechada! Volte em *${restante} minutos* para coletar impostos.`);
+    return reply(`⏳ A prefeitura está fechada! Volte em *${restante} minutos*.`);
   }
 
-  // Baseado na renda calculada + bônus do sistema novo
-  let ganho = calcularRenda(cidade) * 12; // 12 horas de renda
-  if (ganho < 5000) ganho = 5000; // Mínimo
+  let ganho = calcularRenda(cidade) * 12;
+  if (ganho < 5000) ganho = 5000;
   
   let textoBonus = '';
-
   if (cidade.edificios) {
     if (cidade.edificios.casa_luxo) { ganho += 500; textoBonus += '🏡 +500 (Casa de Luxo)\n'; }
     if (cidade.edificios.condominio) { ganho += 2000; textoBonus += '🏘️ +2.000 (Condomínio)\n'; }
@@ -345,7 +422,7 @@ export async function executeColetarImpostos(ctx) {
   cidade.ultimoImposto = agora;
   salvarCidade(sender, cidade);
 
-  return reply(`💵 *IMPOSTOS COLETADOS!*\n\n🏙️ Cidade: *${cidade.nome}*\n💰 Ganho base: +${(ganho - (cidade.edificios?.prefeitura ? 5000 : 0)).toLocaleString('pt-BR')} coins\n` + (textoBonus ? `✨ Bônus:\n${textoBonus}` : '') + `\n🏦 Tesouro Atual: *${cidade.banco.toLocaleString('pt-BR')} coins*`);
+  return reply(`💵 *IMPOSTOS COLETADOS!*\n\n🏙️ Cidade: *${cidade.nome}*\n💰 Ganho base: +${(ganho - (cidade.edificios?.prefeitura ? 5000 : 0)).toLocaleString('pt-BR')} coins\n` + (textoBonus ? `✨ Bônus:\n${textoBonus}` : '') + `\n🏦 Tesouro: *${cidade.banco.toLocaleString('pt-BR')} coins*`);
 }
 
 // =========================================
@@ -354,14 +431,12 @@ export async function executeColetarImpostos(ctx) {
 export async function executeRankingCidade(ctx) {
   const { reply } = ctx;
   const cidades = listarCidades();
-  
   if (!cidades || cidades.length === 0) return reply('❌ Nenhuma cidade foi criada ainda!');
+
   cidades.sort((a, b) => (b.banco || 0) - (a.banco || 0));
-  
   let texto = `🏆 *RANKING DE CIDADES (TOP 10)*\n\n`;
-  const limite = Math.min(10, cidades.length);
   
-  for (let i = 0; i < limite; i++) {
+  for (let i = 0; i < Math.min(10, cidades.length); i++) {
     const c = cidades[i];
     const medalha = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i+1}.`;
     texto += `${medalha} *${c.nome}* (Dono: @${(c.dono || c.jid || '').split('@')[0]})\n`;
@@ -381,14 +456,12 @@ export async function executeConstruir(ctx) {
   
   const estruturaKey = q.trim().toLowerCase();
   const estrutura = ESTRUTURAS[estruturaKey];
-  if (!estrutura) return reply(`❌ Estrutura inválida. Use ${PREFIX}cidade para ver a lista.`);
+  if (!estrutura) return reply(`❌ Estrutura inválida.`);
 
   const qtd = cidade.estruturas[estruturaKey]?.quantidade || 0;
   const custo = estrutura.precoBase * (qtd + 1);
 
-  if (cidade.impostosAcumulados < custo) { // Usando impostosAcumulados como saldo da cidade no sistema antigo
-    return reply(`❌ Saldo insuficiente. Custa ${custo.toLocaleString('pt-BR')} coins.`);
-  }
+  if (cidade.impostosAcumulados < custo) return reply(`❌ Saldo insuficiente. Custa ${custo.toLocaleString('pt-BR')} coins.`);
 
   cidade.impostosAcumulados -= custo;
   if (!cidade.estruturas[estruturaKey]) cidade.estruturas[estruturaKey] = { quantidade: 0, nivel: 1 };
@@ -404,9 +477,7 @@ export async function executeDemolir(ctx) {
   if (!cidade) return reply('❌ Você não tem uma cidade.');
   
   const estruturaKey = q.trim().toLowerCase();
-  if (!cidade.estruturas[estruturaKey] || cidade.estruturas[estruturaKey].quantidade <= 0) {
-    return reply('❌ Você não tem essa estrutura.');
-  }
+  if (!cidade.estruturas[estruturaKey] || cidade.estruturas[estruturaKey].quantidade <= 0) return reply('❌ Você não tem essa estrutura.');
 
   cidade.estruturas[estruturaKey].quantidade -= 1;
   if (cidade.estruturas[estruturaKey].quantidade === 0) delete cidade.estruturas[estruturaKey];
@@ -434,45 +505,5 @@ export async function executeMelhorarEstrutura(ctx) {
 }
 
 export async function executeProposta(ctx) {
-  const { reply, sender } = ctx;
-  const cidade = getCidade(sender);
-  if (!cidade) return reply('❌ Você não tem uma cidade.');
-
-  // Gera uma nova proposta manualmente (se o DB permitir)
-  if (cidade.propostas && cidade.propostas.length > 0) {
-    const p = cidade.propostas[0];
-    return reply(`🤝 *PROPOSTA PENDENTE*\n\n${p.emoji} ${p.nome} (${p.empresario})\n💰 Oferta: ${p.oferta.toLocaleString('pt-BR')} coins\n\nUse ${PREFIX}aceitarproposta ou ${PREFIX}recusarproposta`);
-  }
-
-  const nova = sortearEmpresario();
-  if (!cidade.propostas) cidade.propostas = [];
-  cidade.propostas.push({ id: Date.now(), ...nova, propostaEm: Date.now(), expiraEm: Date.now() + (24*60*60*1000) });
-  salvarCidade(sender, cidade);
-
-  return reply(`🤝 *NOVA PROPOSTA RECEBIDA!*\n\n${nova.emoji} ${nova.nome} (${nova.empresario})\n💰 Oferta: ${nova.oferta.toLocaleString('pt-BR')} coins\n\nUse ${PREFIX}aceitarproposta ou ${PREFIX}recusarproposta`);
-}
-
-export async function executeAceitarProposta(ctx) {
-  const { reply, sender } = ctx;
-  const cidade = getCidade(sender);
-  if (!cidade || !cidade.propostas || cidade.propostas.length === 0) return reply('❌ Sem propostas pendentes.');
-
-  const p = cidade.propostas.shift();
-  cidade.impostosAcumulados = (cidade.impostosAcumulados || 0) + p.oferta;
-  cidade.bonusPopulacao = (cidade.bonusPopulacao || 0) + p.bonusPopulacao;
-  cidade.bonusFelicidade = (cidade.bonusFelicidade || 0) + p.bonusFelicidade;
-  cidade.bonusRenda = (cidade.bonusRenda || 0) + p.bonusRenda;
-  
-  salvarCidade(sender, cidade);
-  return reply(`✅ Proposta de ${p.nome} aceita! Você recebeu ${p.oferta.toLocaleString('pt-BR')} coins.`);
-}
-
-export async function executeRecusarProposta(ctx) {
-  const { reply, sender } = ctx;
-  const cidade = getCidade(sender);
-  if (!cidade || !cidade.propostas || cidade.propostas.length === 0) return reply('❌ Sem propostas pendentes.');
-
-  const p = cidade.propostas.shift();
-  salvarCidade(sender, cidade);
-  return reply(`❌ Proposta de ${p.nome} recusada.`);
-      }
+  return executePropostas(ctx); // Redireciona para o novo sistema
+              }
