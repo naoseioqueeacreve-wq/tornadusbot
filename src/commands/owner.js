@@ -286,117 +286,136 @@ export async function executeFotoMenu(ctx) {
 }
 
 // =========================================
-// COMANDO: !addcoins (CORRIGIDO)
+// HELPERS DE COINS (addcoins / rmcoins)
 // =========================================
-export async function executeAddCoins(ctx) {
-  const { reply, sender, msg, q } = ctx;
+const soNumeros = (jid) => String(jid || '').split('@')[0].split(':')[0].replace(/\D/g, '');
+
+// Aceita: 50000000 | 50.000.000 | 50,000,000 | 50k | 2m | 1.5m | 1b
+function parseValor(texto) {
+  let t = String(texto || '').toLowerCase().trim();
+  if (!/^[\d.,]+[kmb]?$/.test(t)) return 0;
+
+  const sufixo = /[kmb]$/.test(t) ? t.slice(-1) : '';
+  const mult = { k: 1e3, m: 1e6, b: 1e9 }[sufixo] || 1;
+  if (sufixo) t = t.slice(0, -1);
+
+  const n = sufixo
+    ? parseFloat(t.replace(',', '.'))      // 1.5m -> 1500000
+    : parseInt(t.replace(/[.,]/g, ''), 10); // 50.000.000 -> 50000000
+
+  const valor = Math.floor(n * mult);
+  return Number.isFinite(valor) && valor > 0 ? valor : 0;
+}
+
+// Descobre quem vai receber/perder as coins
+function resolverAlvoCoins(ctx) {
+  const { sender, msg } = ctx;
+
+  const contextInfo =
+    msg.message?.extendedTextMessage?.contextInfo ||
+    msg.message?.imageMessage?.contextInfo ||
+    msg.message?.videoMessage?.contextInfo;
+
+  const mentions = contextInfo?.mentionedJid || [];
+  const replied = contextInfo?.participant;
+
+  // Todas as formas (LID e número) que identificam VOCÊ (dono)
+  const meusNumeros = new Set(
+    [
+      sender,
+      msg.key?.participant,
+      msg.key?.participantAlt,
+      msg.key?.remoteJidAlt,
+      ...[].concat(OWNER_NUMBER || [])
+    ]
+      .map(soNumeros)
+      .filter(Boolean)
+  );
+
+  const ehEuMesmo = (jid) => meusNumeros.has(soNumeros(jid));
+
+  let alvo = sender; // padrão: o próprio dono
+
+  if (mentions.length > 0) {
+    alvo = ehEuMesmo(mentions[0]) ? sender : mentions[0];
+  } else if (replied) {
+    alvo = ehEuMesmo(replied) ? sender : replied;
+  }
+
+  console.log(`[COINS] sender=${sender} | replied=${replied || '-'} | mention=${mentions[0] || '-'} | alvo=${alvo}`);
+  return alvo;
+}
+
+async function alterarCoins(ctx, modo) {
+  const { reply, sender, q } = ctx;
 
   if (!isOwner(sender)) return reply('❌ Apenas o dono pode usar este comando.');
 
-  const contextInfo = msg.message?.extendedTextMessage?.contextInfo;
-  const mentions = contextInfo?.mentionedJid || [];
-  const repliedUser = contextInfo?.participant;
+  const cmd = modo === 'add' ? 'addcoins' : 'rmcoins';
+  const partes = (q || '').trim().split(/\s+/).filter(Boolean);
 
-  let alvo = null;
-  let valorStr = '';
+  // pega o primeiro argumento que não seja @menção e seja um número válido
+  const valor = partes
+    .filter(p => !p.startsWith('@'))
+    .map(parseValor)
+    .find(v => v > 0);
 
-  const partes = q.trim().split(/\s+/);
-
-  // 1. Se marcou alguém, o alvo é a menção e o valor é o último argumento
-  if (mentions.length > 0) {
-    alvo = mentions[0];
-    valorStr = partes[partes.length - 1];
-  } 
-  // 2. Se respondeu uma mensagem, verifica se é a si mesmo para evitar bug de LID/JID
-  else if (repliedUser) {
-    const numSender = sender.split('@')[0].split(':')[0];
-    const numReplied = repliedUser.split('@')[0].split(':')[0];
-    
-    if (numSender === numReplied) {
-      alvo = sender; // Salva na mesma conta do usuário atual
-    } else {
-      alvo = repliedUser;
-    }
-    valorStr = partes[0];
-  } else {
-    // 3. Se não marcou nem respondeu, dá para ele mesmo (dono)
-    alvo = sender;
-    valorStr = partes[0];
+  if (!valor) {
+    return reply(
+      `❌ Valor inválido.\n\n` +
+      `Use:\n` +
+      `• ${PREFIX}${cmd} <valor> (para você)\n` +
+      `• ${PREFIX}${cmd} @user <valor>\n` +
+      `• Responda a mensagem de alguém com ${PREFIX}${cmd} <valor>\n\n` +
+      `Exemplos de valor: 50000, 50.000, 50k, 2m`
+    );
   }
 
-  const valor = parseInt(valorStr);
+  const alvo = resolverAlvoCoins(ctx);
+  const numAlvo = soNumeros(alvo);
 
-  if (!valor || valor <= 0) return reply('❌ Valor inválido. Use um número positivo.');
+  const userAlvo = await getUsuario(alvo);
+  userAlvo.coins = Number(userAlvo.coins) || 0;
 
-  const userAlvo = getUsuario(alvo);
-  userAlvo.coins += valor;
-  salvarUsuario(alvo, userAlvo);
+  let alterado;
+  if (modo === 'add') {
+    alterado = valor;
+    userAlvo.coins += valor;
+  } else {
+    alterado = Math.min(valor, userAlvo.coins);
+    userAlvo.coins -= alterado;
+  }
 
-  console.log(`[DONO] Adicionado ${valor} coins para ${alvo}`);
+  await salvarUsuario(alvo, userAlvo);
+
+  console.log(`[DONO] ${modo === 'add' ? 'Adicionado' : 'Removido'} ${alterado} coins | alvo ${alvo}`);
+
+  const titulo = modo === 'add' ? '✅ *COINS ADICIONADAS*' : '✅ *COINS REMOVIDAS*';
+  const linha = modo === 'add'
+    ? `💰 Adicionado: *+${alterado.toLocaleString('pt-BR')}*`
+    : `💸 Removido: *-${alterado.toLocaleString('pt-BR')}*`;
 
   return reply(
-    `✅ *COINS ADICIONADAS*\n\n` +
-    `👤 Usuário: @${alvo.split('@')[0].split(':')[0]}\n` +
-    `💰 Adicionado: *+${valor.toLocaleString('pt-BR')}*\n` +
+    `${titulo}\n\n` +
+    `👤 Usuário: @${numAlvo}\n` +
+    `${linha}\n` +
     `💼 Novo saldo: ${userAlvo.coins.toLocaleString('pt-BR')}`,
     { mentions: [alvo] }
   );
 }
 
 // =========================================
-// COMANDO: !rmcoins (CORRIGIDO)
+// COMANDO: !addcoins
+// =========================================
+export async function executeAddCoins(ctx) {
+  return alterarCoins(ctx, 'add');
+}
+
+// =========================================
+// COMANDO: !rmcoins
 // =========================================
 export async function executeRmCoins(ctx) {
-  const { reply, sender, msg, q } = ctx;
-
-  if (!isOwner(sender)) return reply('❌ Apenas o dono pode usar este comando.');
-
-  const contextInfo = msg.message?.extendedTextMessage?.contextInfo;
-  const mentions = contextInfo?.mentionedJid || [];
-  const repliedUser = contextInfo?.participant;
-
-  let alvo = null;
-  let valorStr = '';
-
-  const partes = q.trim().split(/\s+/);
-
-  if (mentions.length > 0) {
-    alvo = mentions[0];
-    valorStr = partes[partes.length - 1];
-  } 
-  else if (repliedUser) {
-    const numSender = sender.split('@')[0].split(':')[0];
-    const numReplied = repliedUser.split('@')[0].split(':')[0];
-    
-    if (numSender === numReplied) {
-      alvo = sender; 
-    } else {
-      alvo = repliedUser;
-    }
-    valorStr = partes[0];
-  } else {
-    alvo = sender;
-    valorStr = partes[0];
-  }
-
-  const valor = parseInt(valorStr);
-
-  if (!valor || valor <= 0) return reply('❌ Valor inválido. Use um número positivo.');
-
-  const userAlvo = getUsuario(alvo);
-  const remover = Math.min(valor, userAlvo.coins);
-  userAlvo.coins -= remover;
-  salvarUsuario(alvo, userAlvo);
-
-  console.log(`[DONO] Removido ${remover} coins de ${alvo}`);
-
-  return reply(
-    `✅ *COINS REMOVIDAS*\n\n` +
-    `👤 Usuário: @${alvo.split('@')[0].split(':')[0]}\n` +
-    `💸 Removido: *-${remover.toLocaleString('pt-BR')}*\n` +
-    `💼 Novo saldo: ${userAlvo.coins.toLocaleString('pt-BR')}`,
-    { mentions: [alvo] }
-  );
+  return alterarCoins(ctx, 'rm');
 }
 
 // =========================================
