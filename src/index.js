@@ -21,7 +21,7 @@ import { isVIP, isVIPCommand } from './functions/vipDB.js';
 import { getRespostaBotao, enviarBotoes, botaoResposta } from './functions/botoes.js';
 import { executeMenuBotoes, executePing } from './commands/menuBotoes.js';
 
-// SISTEMA ANTI-PAYMENT (O nome do arquivo deve ser este, mude se você renomeou)
+// SISTEMA ANTI-PAYMENT
 import { verificarAntiPayment } from './functions/antipaymente.js';
 
 // SISTEMA IA GRUPO (NOVO)
@@ -67,7 +67,13 @@ import { executeId, executeInfo, executeUptime, executeConvite, executeMeusDados
 import { executeRaspadinha, executeCassino, executeDuelo, executePresentear, executeTop, executeTopMoney, executeCalc, executeClima, executeSigla, executeGay, executeCorno, executeBeijo } from './commands/novos.js';
 import { executeFNAFStart, executeVerCamera, executeFecharCamera, executePorta, executeLuz, executeStatusFNAF } from './commands/fnaf.js';
 import { executeFazendas, executeComprarFazenda, executeMinhaFazenda, executeLojaAnimais, executeComprarAnimal, executeMelhorias, executeComprarMelhoria, executeColetar } from './commands/fazenda.js';
-import { executeCidade, executeCriarCidade, executeConstruir, executeColetarImpostos, executeRankingCidade, executeDemolir, executeMelhorarEstrutura, executeProposta, executeAceitarProposta, executeRecusarProposta } from './commands/cidade.js';
+
+// IMPORTS CIDADE (NOVO SISTEMA COM MENUS)
+import { 
+  executeMenuCidade, executeCidade, executeLojaCidade, executeComprarConstrucao,
+  executeCriarCidade, executeColetarImpostos, executeRankingCidade, 
+  executeDemolir, executeMelhorarEstrutura, executeProposta, executeAceitarProposta, executeRecusarProposta 
+} from './commands/cidade.js';
 
 // IMPORTS RPG EXTRAS (PESCA, CLÃS, CASAMENTO)
 import { 
@@ -76,6 +82,10 @@ import {
   executeCriarCla, executeEntrarCla, executeSairCla, executeMeuCla, executeRankingClas, 
   executeCasar, executeDivorciar, executeMeuCasamento 
 } from './commands/rpgExtras.js';
+
+// IMPORTS RPG AVANÇADO
+import { executeExplorar, executeAbrirCaixa, executeInventario, executeArena, executeRankingArena } from './commands/rpgAvancado.js';
+import { executeCambio } from './commands/cambio.js';
 
 import { executeMeuNivel, executeLojaPocoes, executeComprarPocao, executeMeusBuffs, executeEmprestimo, executePagarEmprestimo } from './commands/extras.js';
 import { executeAluguelGlobal, executeAluguel, executeRgAluguel, executeRmAluguel, executeRnAluguel } from './commands/aluguel.js';
@@ -86,10 +96,6 @@ import { executePlay } from './commands/play.js';
 import { executePokemon, executeMeusPokemons, executeTrocar, executeAlimentar, executeBatalhaPokemon, executeAtaque, executeLojaPokemon, executeLojaPokebola, executeComprar, executeCapturar, executeAtivarSpawn, executeDesativarSpawn } from './commands/pokemon.js';
 import { executeRaid, executePasse, executeComprarPasse, executeAtivarRaid, executeDesativarRaid, executeForcarRaid } from './commands/raid.js';
 import { forcarSpawn } from './functions/pokemonSpawn.js';
-
-// IMPORTS RPG AVANÇADO (EXPLORAÇÃO E ARENA)
-import { executeExplorar, executeAbrirCaixa, executeInventario, executeArena, executeRankingArena } from './commands/rpgAvancado.js';
-import { executeCambio } from './commands/cambio.js';
 
 import { executeSetDelay, executeSetLimite, executeAntiFlood } from './commands/antiflood_cmd.js';
 import { executePerfil as executePerfilRPG, executeApostar, executeInvestir, executeRoubar, executePix, executeBanco, executeTrabalhar, executeEmpregos, executeAdotar, executePets, executeTrocarPet, executeBatalhaPet, executeComprarCasa, executeCasas } from './commands/rpg.js';
@@ -524,6 +530,23 @@ export async function handleMessage(client, msg) {
     case 'arena': await executeArena(ctx); break;
     case 'rankingarena': await executeRankingArena(ctx); break;
 
+    // ================= CIDADE =================
+    case 'menucidade': await executeMenuCidade(ctx); break;
+    case 'cidade':
+      if (args[0] === 'ranking') await executeRankingCidade(ctx);
+      else await executeCidade(ctx);
+      break;
+    case 'lojacidade': await executeLojaCidade(ctx); break;
+    case 'comprarconstrucao': await executeComprarConstrucao(ctx); break;
+    case 'criarcidade': await executeCriarCidade(ctx); break;
+    case 'coletarimpostos': await executeColetarImpostos(ctx); break;
+    case 'rankingcidade': await executeRankingCidade(ctx); break;
+    case 'demolir': await executeDemolir(ctx); break;
+    case 'melhorarestrutura': await executeMelhorarEstrutura(ctx); break;
+    case 'proposta': await executeProposta(ctx); break;
+    case 'aceitarproposta': await executeAceitarProposta(ctx); break;
+    case 'recusarproposta': await executeRecusarProposta(ctx); break;
+
     // ================= APIS YUTA =================
     case 'letra': await executeLetra(ctx); break;
     case 'ytsearch': await executeYtSearch(ctx); break;
@@ -698,7 +721,8 @@ export async function handleMessage(client, msg) {
           `> 💸 Sistema de PIX e transferências otimizado.\n` +
           `> 🎵 Novo comando de figurinha com áudio.\n` +
           `> 💱 Novo sistema de Câmbio (Coins para PokéCoins).\n` +
-          `> 🎣 Sistema de pesca reformulado com varas, iscas e novos peixes.\n\n` +
+          `> 🎣 Sistema de pesca reformulado com varas, iscas e novos peixes.\n` +
+          `> 🏙️ Novo sistema de Cidades com construções e tempo de espera.\n\n` +
           `_Fique de olho, novidades são adicionadas toda semana!_`;
         
         return reply(changelog);
@@ -840,19 +864,6 @@ export async function handleMessage(client, msg) {
     case 'melhorias': await executeMelhorias(ctx); break;
     case 'comprarmelhoria': await executeComprarMelhoria(ctx); break;
     case 'coletar': await executeColetar(ctx); break;
-    case 'cidade':
-      if (args[0] === 'ranking') await executeRankingCidade(ctx);
-      else await executeCidade(ctx);
-      break;
-    case 'criarcidade': await executeCriarCidade(ctx); break;
-    case 'construir': await executeConstruir(ctx); break;
-    case 'coletarimpostos': await executeColetarImpostos(ctx); break;
-    case 'rankingcidade': await executeRankingCidade(ctx); break;
-    case 'demolir': await executeDemolir(ctx); break;
-    case 'melhorarestrutura': await executeMelhorarEstrutura(ctx); break;
-    case 'proposta': await executeProposta(ctx); break;
-    case 'aceitarproposta': await executeAceitarProposta(ctx); break;
-    case 'recusarproposta': await executeRecusarProposta(ctx); break;
     case 'meunivel': case 'nivel': await executeMeuNivel(ctx); break;
     case 'lojapocoes': await executeLojaPocoes(ctx); break;
     case 'comprarpocao': await executeComprarPocao(ctx); break;
