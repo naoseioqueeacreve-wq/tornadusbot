@@ -37,6 +37,7 @@ function gerarBotoesAleatorios(menuAtual) {
   const menusDisponiveis = [
     { id: 'menu', text: '🏠 MENU PRINCIPAL' },
     { id: 'menurg', text: '🗡️ MENU RPG' },
+    { id: 'menucidade', text: '🏙️ MENU CIDADE' },
     { id: 'menugame', text: '🎮 MENU GAME' },
     { id: 'menupokemon', text: '⚡ MENU POKÉMON' },
     { id: 'menubaixar', text: '📥 MENU DOWNLOADS' },
@@ -87,6 +88,7 @@ export async function executeMenu(ctx) {
     `│  🛡️ ${PREFIX}menuadmin\n` +
     `│  🎮 ${PREFIX}menugame\n` +
     `│  🗡️ ${PREFIX}menurg\n` +
+    `│  🏙️ ${PREFIX}menucidade\n` +
     `│  ⚡ ${PREFIX}menupokemon\n` +
     `│  📥 ${PREFIX}menubaixar\n` +
     `│  👥 ${PREFIX}menumembros\n` +
@@ -109,6 +111,7 @@ export async function executeMenu(ctx) {
       linhas: [
         { titulo: "🎮 MENU GAME", descricao: "Jogos e brincadeiras.", tag: "Games", id: `${PREFIX}menugame` },
         { titulo: "🗡️ MENU RPG", descricao: "Sistema de economia.", tag: "RPG", id: `${PREFIX}menurg` },
+        { titulo: "🏙️ MENU CIDADE", descricao: "Gerencie sua cidade.", tag: "Cidade", id: `${PREFIX}menucidade` },
         { titulo: "⚡ MENU POKÉMON", descricao: "Capture, batalhe e treine.", tag: "Pokémon", id: `${PREFIX}menupokemon` }
       ]
     },
@@ -139,6 +142,35 @@ export async function executeMenu(ctx) {
   } catch (e) {
     console.error('[MENU] Falha ao enviar com botões, enviando fallback:', e.message);
     const foto = getFotoMenu('menu');
+    if (foto) return reply(menuText, { image: foto, mentions: [sender] });
+    return reply(menuText, { mentions: [sender] });
+  }
+}
+
+// =========================================
+// 🏙️ MENU CIDADE (NOVO)
+// =========================================
+export async function executeMenuCidade(ctx) {
+  const { reply, sender, pushName, client, jid, msg } = ctx;
+
+  let menuText = `╭━━━〔 🏙️ 𝗠𝗘𝗡𝗨 𝗖𝗜𝗗𝗔𝗗𝗘 〕━━━╮\n` +
+    `│\n` +
+    `│  𖹭 🏙️ 𝗚𝗘𝗥𝗘𝗡𝗖𝗜𝗔𝗥 𖹭\n` +
+    `│  ╰┈➤ 🏙️ ${PREFIX}cidade\n` +
+    `│  ╰┈➤ 🏪 ${PREFIX}lojacidade\n` +
+    `│  ╰┈➤ 💵 ${PREFIX}coletarimpostos\n` +
+    `│  ╰┈➤ 🏆 ${PREFIX}rankingcidade\n` +
+    `│\n` +
+    `│  𖹭 🏗️ 𝗖𝗢𝗡𝗦𝗧𝗥𝗨𝗜𝗥 𖹭\n` +
+    `│  ╰┈➤ 🏗️ ${PREFIX}criarcidade\n` +
+    `│\n` +
+    `╰━━━〔 🏙️ Sistema de Cidades 🏙️ 〕━━━╯`;
+
+  const botoes = gerarBotoesAleatorios('menucidade');
+  try {
+    await enviarBotoes(client, jid, { corpo: menuText, rodape: '© Pikachu Bot', mencoes: [sender], botoes }, msg);
+  } catch (e) {
+    const foto = getFotoMenu('cidade');
     if (foto) return reply(menuText, { image: foto, mentions: [sender] });
     return reply(menuText, { mentions: [sender] });
   }
@@ -567,10 +599,10 @@ export async function executeMenuPokemon(ctx) {
 }
 
 // =========================================
-// MENU RPG
+// MENU RPG (AGORA COM BOTÃO PARA O MENU CIDADE)
 // =========================================
 export async function executeMenuRPG(ctx) {
-  const { reply, client, jid, msg } = ctx;
+  const { reply, client, jid, msg, sender } = ctx;
 
   let menuText = `╭━━━〔 🗡️ 𝗠𝗘𝗡𝗨 𝗥𝗣𝗚 〕━━━╮\n` +
     `│\n` +
@@ -627,16 +659,7 @@ export async function executeMenuRPG(ctx) {
     `│  ╰┈➤ 💰 ${PREFIX}coletar\n` +
     `│\n` +
     `│  𖹭 🏙️ 𝗖𝗜𝗗𝗔𝗗𝗘 𖹭\n` +
-    `│  ╰┈➤ 🏙️ ${PREFIX}cidade\n` +
-    `│  ╰┈➤ 🏗️ ${PREFIX}criarcidade\n` +
-    `│  ╰┈➤ 🔨 ${PREFIX}construir\n` +
-    `│  ╰┈➤ 💵 ${PREFIX}coletarimpostos\n` +
-    `│  ╰┈➤ ⬆️ ${PREFIX}melhorarestrutura\n` +
-    `│  ╰┈➤ 🗑️ ${PREFIX}demolir\n` +
-    `│  ╰┈➤ 💼 ${PREFIX}proposta\n` +
-    `│  ╰┈➤ ✅ ${PREFIX}aceitarproposta\n` +
-    `│  ╰┈➤ ❌ ${PREFIX}recusarproposta\n` +
-    `│  ╰┈➤ 🏆 ${PREFIX}cidade ranking\n` +
+    `│  ╰┈➤ 🏙️ ${PREFIX}menucidade (Menu Dedicado)\n` +
     `│\n` +
     `│  𖹭 🎣 𝗣𝗘𝗦𝗖𝗔 𖹭\n` +
     `│  ╰┈➤ 🎣 ${PREFIX}pescar\n` +
@@ -663,9 +686,14 @@ export async function executeMenuRPG(ctx) {
 
   menuText = filtrarMenuVIP(menuText);
 
-  const botoes = gerarBotoesAleatorios('menurg');
+  // Adiciona o botão do Menu Cidade na lista de botões aleatórios junto com outros
+  const botoes = [
+    botaoResposta('🏙️ MENU CIDADE', `${PREFIX}menucidade`),
+    ...gerarBotoesAleatorios('menurg')
+  ];
+
   try {
-    await enviarBotoes(client, jid, { corpo: menuText, rodape: '© Pikachu Bot', botoes }, msg);
+    await enviarBotoes(client, jid, { corpo: menuText, rodape: '© Pikachu Bot', mencoes: [sender], botoes }, msg);
   } catch (e) {
     const foto = getFotoMenu('rpg');
     if (foto) return reply(menuText, { image: foto });
