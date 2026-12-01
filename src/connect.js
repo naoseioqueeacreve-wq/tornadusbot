@@ -1,6 +1,8 @@
 import makeWASocket, {
   DisconnectReason,
-  useMultiFileAuthState
+  useMultiFileAuthState,
+  fetchLatestBaileysVersion,
+  Browsers
 } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import readline from 'node:readline/promises';
@@ -9,16 +11,18 @@ import fs from 'node:fs';
 import { exec, execSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { handleMessage } from './index.js';
-import { BOT_NAME, OWNER_NUMBER, PREFIX, API_KEY } from './config.js';
+import { BOT_NAME } from './config.js';
 import { iniciarSpawn } from './functions/pokemonSpawn.js';
 import { getGrupo } from './functions/adminDB.js';
 import { verificarEntradaListaNegra } from './commands/protecao.js';
 import { verificarEntradaGestao, iniciarAutoFechar } from './commands/gestao.js';
 import { verificarSaidaGrupo } from './commands/automacao.js';
-import { verificarAntiPayment } from './functions/antipaymente.js'; // IMPORT CORRETO
+import { verificarAntiPayment } from './functions/antipaymente.js';
 
 const execAsync = promisify(exec);
 const logger = pino({ level: 'silent' });
+const SESSION_DIR = './session';
+const CREDS_PATH = `${SESSION_DIR}/creds.json`;
 
 const colors = {
   reset:   "\x1b[0m",
@@ -36,6 +40,11 @@ function log(cor, emoji, msg) {
   console.log(`${cor}[${hora}] ${emoji} ${msg}${colors.reset}`);
 }
 
+// ───────────── Estado global (mantido entre reconexões) ─────────────
+let modo = null; // { tipo: 'sessao' } | { tipo: 'codigo', phone } | { tipo: 'qr' }
+let dependenciasVerificadas = false;
+
+// ───────────── Dependências ─────────────
 async function verificarFFmpeg() {
   try {
     await execAsync('ffmpeg -version');
@@ -43,32 +52,34 @@ async function verificarFFmpeg() {
   } catch {
     log(colors.yellow, '⚠️', 'FFmpeg não encontrado. Tentando instalar...');
     try {
-      await execAsync('sudo apt-get update && sudo apt-get install -y ffmpeg', { timeout: 300000 });
+      // "sudo -n" nunca pede senha (antes podia travar/falhar sem avisar)
+      await execAsync('sudo -n apt-get update && sudo -n apt-get install -y ffmpeg', { timeout: 300000 });
       log(colors.green, '✅', 'FFmpeg instalado com sucesso!');
     } catch {
       try {
         await execAsync('pkg install ffmpeg -y', { timeout: 300000 });
         log(colors.green, '✅', 'FFmpeg instalado via pkg!');
       } catch {
-        log(colors.red, '❌', 'Não foi possível instalar o FFmpeg automaticamente.');
+        log(colors.red, '❌', 'Não foi possível instalar o FFmpeg automaticamente. Instale manualmente.');
       }
     }
   }
 }
 
-async function corrigirSharpInterno() {
+function corrigirSharpInterno() {
   const caminho = './node_modules/wa-sticker-formatter/node_modules/sharp';
   try {
     if (fs.existsSync(caminho)) {
       log(colors.yellow, '🔧', 'Removendo sharp interno quebrado...');
-      await execAsync(`rm -rf ${caminho}`);
+      fs.rmSync(caminho, { recursive: true, force: true });
     }
   } catch {}
 }
 
 async function verificarDependencias() {
   log(colors.cyan, '🔍', 'Verificando dependências...');
-  for (const pkg of ['node-cron', 'pino', 'simple-git', 'qrcode-terminal']) {
+  // pino e baileys já são importados lá em cima, então não precisam estar aqui
+  for (const pkg of ['node-cron', 'simple-git', 'qrcode-terminal']) {
     try {
       await import(pkg);
     } catch {
@@ -89,18 +100,15 @@ async function verificarDependencias() {
     log(colors.yellow, '⏳', 'Instalando wa-sticker-formatter...');
     try { execSync('npm install wa-sticker-formatter', { stdio: 'inherit' }); } catch {}
   }
-  await corrigirSharpInterno();
+  corrigirSharpInterno();
 }
 
+// ───────────── Utilidades ─────────────
 async function atualizarRecado(client) {
   const recado = `🤖 ${BOT_NAME} | Online`;
   setTimeout(async () => {
     try {
-      await client.query({
-        tag: 'iq',
-        attrs: { to: '@s.whatsapp.net', type: 'set', xmlns: 'status' },
-        content: [{ tag: 'status', attrs: {}, content: Buffer.from(recado, 'utf-8') }],
-      });
+      await client.updateProfileStatus(recado);
       log(colors.cyan, '✅', 'Recado do WhatsApp atualizado!');
     } catch (e) {
       log(colors.red, '❌', `Erro ao atualizar recado: ${e.message}`);
@@ -115,101 +123,49 @@ function extrairJid(p) {
   return String(p);
 }
 
-function obterNumeroAntigo() {
-  const credsPath = './session/creds.json';
-  if (!fs.existsSync(credsPath)) return null;
+function lerCreds() {
+  if (!fs.existsSync(CREDS_PATH)) return null;
   try {
-    const creds = JSON.parse(fs.readFileSync(credsPath, 'utf-8'));
-    return creds?.me?.id?.split('@')[0]?.split(':')[0] || null;
+    return JSON.parse(fs.readFileSync(CREDS_PATH, 'utf-8'));
   } catch {
     return null;
   }
 }
 
-function sessaoExiste() {
-  return fs.existsSync('./session/creds.json');
+function obterNumeroAntigo() {
+  const creds = lerCreds();
+  return creds?.me?.id?.split('@')[0]?.split(':')[0] || null;
 }
 
-async function conectarComCodigo(phone) {
-  const { state, saveCreds } = await useMultiFileAuthState('./session');
-  const client = makeWASocket({
-    auth: state,
-    logger,
-    printQRInTerminal: false
-  });
-
-  let codigoGerado = false;
-
-  client.ev.on('connection.update', async ({ qr }) => {
-    if (qr && !codigoGerado) {
-      codigoGerado = true;
-      try {
-        const code = await client.requestPairingCode(phone);
-        console.log(`\n${colors.green}╔══════════════════════════════════════╗${colors.reset}`);
-        console.log(`${colors.green}║   CÓDIGO DE PAREAMENTO: ${colors.bright}${colors.yellow}${code.padEnd(10)}${colors.reset}${colors.green}   ║${colors.reset}`);
-        console.log(`${colors.green}╚══════════════════════════════════════╝${colors.reset}`);
-        console.log(`${colors.cyan}👉 WhatsApp > Aparelhos Conectados > Conectar com número > Digite o código acima${colors.reset}`);
-        console.log(`${colors.red}⚠️  Você tem 1 minuto para digitar o código!${colors.reset}\n`);
-      } catch (e) {
-        log(colors.red, '❌', `Erro ao gerar código: ${e.message}`);
-      }
-    }
-  });
-
-  client.ev.on('creds.update', saveCreds);
-  configurarListeners(client);
+// IMPORTANTE: o creds.json é criado logo no início, ANTES de o aparelho ser
+// pareado. Só consideramos a sessão válida se o pareamento foi concluído.
+function sessaoRegistrada() {
+  const creds = lerCreds();
+  return !!(creds && (creds.registered || creds.account));
 }
 
-async function conectarComQR() {
-  const qrcode = (await import('qrcode-terminal')).default;
-  const { state, saveCreds } = await useMultiFileAuthState('./session');
-  const client = makeWASocket({
-    auth: state,
-    logger,
-    printQRInTerminal: false
-  });
-
-  client.ev.on('connection.update', ({ qr }) => {
-    if (qr) {
-      console.log(`\n${colors.cyan}╔══════════════════════════════════════╗${colors.reset}`);
-      console.log(`${colors.cyan}║     ESCANEIE O QR CODE ABAIXO         ║${colors.reset}`);
-      console.log(`${colors.cyan}╚══════════════════════════════════════╝${colors.reset}\n`);
-      qrcode.generate(qr, { small: true });
-      console.log(`${colors.yellow}👉 WhatsApp > Aparelhos Conectados > Conectar um aparelho${colors.reset}`);
-      console.log(`${colors.red}⚠️  O QR Code expira em cerca de 20 segundos e será renovado automaticamente.${colors.reset}\n`);
-    }
-  });
-
-  client.ev.on('creds.update', saveCreds);
-  configurarListeners(client);
+function limparSessao() {
+  if (fs.existsSync(SESSION_DIR)) {
+    fs.rmSync(SESSION_DIR, { recursive: true, force: true });
+  }
 }
 
-export async function startConnect(silencioso = false) {
-  await verificarDependencias();
-  await verificarFFmpeg();
-
-  if (silencioso && sessaoExiste()) {
-    log(colors.yellow, '🔄', 'Reconectando à sessão existente...');
-    return conectarSessaoExistente();
+// ───────────── Escolha do modo de conexão ─────────────
+async function escolherModo() {
+  if (sessaoRegistrada()) {
+    const numeroSalvo = obterNumeroAntigo();
+    log(colors.green, numeroSalvo ? '📱' : '📁',
+      numeroSalvo ? `Sessão encontrada para +${numeroSalvo}. Conectando...` : 'Sessão encontrada. Conectando...');
+    return { tipo: 'sessao' };
   }
 
   const phoneEnv = process.env.PHONE_NUMBER?.replace(/\D/g, '');
   if (phoneEnv && phoneEnv.length >= 10) {
     log(colors.green, '✅', `Número via variável de ambiente: +${phoneEnv}`);
-    return conectarComCodigo(phoneEnv);
+    return { tipo: 'codigo', phone: phoneEnv };
   }
 
-  if (sessaoExiste()) {
-    const numeroSalvo = obterNumeroAntigo();
-    if (numeroSalvo) {
-      log(colors.green, '📱', `Sessão encontrada para +${numeroSalvo}. Conectando...`);
-    } else {
-      log(colors.green, '📁', 'Sessão encontrada. Conectando...');
-    }
-    return conectarSessaoExistente();
-  }
-
-  await exibirMenu();
+  return exibirMenu();
 }
 
 async function exibirMenu() {
@@ -238,7 +194,7 @@ async function exibirMenu() {
   if (escolha === '2') {
     rl.close();
     log(colors.yellow, '⏳', 'Gerando QR Code...');
-    return conectarComQR();
+    return { tipo: 'qr' };
   }
 
   let phone = '';
@@ -250,17 +206,94 @@ async function exibirMenu() {
 
   rl.close();
   log(colors.yellow, '⏳', `Iniciando conexão para +${phone}...`);
-  await conectarComCodigo(phone);
+  return { tipo: 'codigo', phone };
 }
 
-async function conectarSessaoExistente() {
-  const { state, saveCreds } = await useMultiFileAuthState('./session');
+// ───────────── Exibição de QR / código ─────────────
+async function mostrarCodigo(client, phone) {
+  const code = await client.requestPairingCode(phone);
+  const fmt = code.match(/.{1,4}/g)?.join('-') ?? code;
+  const linha = `  CÓDIGO DE PAREAMENTO: ${fmt}`.padEnd(38);
+  console.log(`\n${colors.green}╔══════════════════════════════════════╗${colors.reset}`);
+  console.log(`${colors.green}║${colors.bright}${colors.yellow}${linha}${colors.reset}${colors.green}║${colors.reset}`);
+  console.log(`${colors.green}╚══════════════════════════════════════╝${colors.reset}`);
+  console.log(`${colors.cyan}👉 WhatsApp > Aparelhos Conectados > Conectar com número > Digite o código acima${colors.reset}`);
+  console.log(`${colors.red}⚠️  Você tem 1 minuto para digitar o código!${colors.reset}\n`);
+}
+
+async function mostrarQR(qr) {
+  const qrcode = (await import('qrcode-terminal')).default;
+  console.log(`\n${colors.cyan}╔══════════════════════════════════════╗${colors.reset}`);
+  console.log(`${colors.cyan}║     ESCANEIE O QR CODE ABAIXO        ║${colors.reset}`);
+  console.log(`${colors.cyan}╚══════════════════════════════════════╝${colors.reset}\n`);
+  qrcode.generate(qr, { small: true });
+  console.log(`${colors.yellow}👉 WhatsApp > Aparelhos Conectados > Conectar um aparelho${colors.reset}`);
+  console.log(`${colors.red}⚠️  O QR Code expira em cerca de 20 segundos e será renovado automaticamente.${colors.reset}\n`);
+}
+
+// ───────────── Conexão ─────────────
+export async function startConnect(silencioso = false) {
+  if (!dependenciasVerificadas) {
+    await verificarDependencias();
+    await verificarFFmpeg();
+    dependenciasVerificadas = true;
+  }
+
+  // Em reconexão automática, reaproveita o modo escolhido (sem abrir o menu de novo)
+  if (!silencioso || !modo) {
+    modo = await escolherModo();
+  }
+  if (!modo) return;
+
+  if (silencioso) log(colors.yellow, '🔄', 'Reconectando...');
+  await conectar();
+}
+
+async function conectar() {
+  const { state, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
+
+  // Sem a versão atual do WhatsApp Web, a conexão costuma ser recusada (erro 405)
+  let version;
+  try {
+    ({ version } = await fetchLatestBaileysVersion());
+  } catch {
+    log(colors.yellow, '⚠️', 'Não consegui buscar a versão mais recente do WhatsApp. Usando a padrão.');
+  }
+
   const client = makeWASocket({
+    ...(version ? { version } : {}),
     auth: state,
     logger,
-    printQRInTerminal: false
+    printQRInTerminal: false,
+    browser: Browsers.ubuntu('Chrome') // necessário para o código de pareamento funcionar bem
   });
+
   client.ev.on('creds.update', saveCreds);
+
+  let codigoGerado = false;
+  client.ev.on('connection.update', async ({ qr }) => {
+    if (!qr) return;
+
+    if (modo?.tipo === 'codigo') {
+      if (codigoGerado) return;
+      codigoGerado = true;
+      try {
+        await mostrarCodigo(client, modo.phone);
+      } catch (e) {
+        codigoGerado = false;
+        log(colors.red, '❌', `Erro ao gerar código: ${e.message}`);
+      }
+    } else if (modo?.tipo === 'qr') {
+      await mostrarQR(qr);
+    } else {
+      // Tinha uma sessão salva, mas o WhatsApp pediu pareamento: sessão inválida
+      log(colors.red, '❌', 'Sessão salva inválida. Apagando e pedindo nova conexão...');
+      limparSessao();
+      modo = null;
+      client.end(new Error('sessao invalida'));
+    }
+  });
+
   configurarListeners(client);
 }
 
@@ -274,29 +307,40 @@ function configurarListeners(client) {
       console.log(`\n${colors.green}╔══════════════════════════════╗${colors.reset}`);
       console.log(`${colors.green}║   🎉 BOT CONECTADO!          ║${colors.reset}`);
       console.log(`${colors.green}╚══════════════════════════════╝\n${colors.reset}`);
+      // Depois de conectar, esta sessão passa a ser reaproveitada nas reconexões
+      if (modo?.tipo !== 'sessao') modo = { tipo: 'sessao' };
       await atualizarRecado(client);
-      iniciarSpawn(client);
-      iniciarAutoFechar(client);
+      try {
+        iniciarSpawn(client);
+        iniciarAutoFechar(client);
+      } catch (e) {
+        log(colors.red, '❌', `Erro ao iniciar rotinas automáticas: ${e.message}`);
+      }
     }
 
     if (connection === 'close') {
       const statusCode = lastDisconnect?.error?.output?.statusCode;
+
+      // Outra instância do bot abriu a mesma sessão: reconectar só gera um loop infinito
+      if (statusCode === DisconnectReason.connectionReplaced) {
+        log(colors.red, '❌', 'Sessão aberta em outro lugar (conexão substituída). Encerrando.');
+        process.exit(1);
+      }
+
       const sessaoInvalida = [
         DisconnectReason.loggedOut,
         DisconnectReason.badSession,
-        401,
         403
       ].includes(statusCode);
 
       if (sessaoInvalida) {
         log(colors.red, '❌', `Sessão encerrada (código ${statusCode}). Apagando sessão...`);
-        if (fs.existsSync('./session')) {
-          fs.rmSync('./session', { recursive: true, force: true });
-        }
-        setTimeout(() => startConnect(false), 3000);
+        limparSessao();
+        modo = null;
+        setTimeout(() => startConnect(false).catch(console.error), 3000);
       } else {
         log(colors.yellow, '🔄', `Conexão perdida (código ${statusCode ?? 'desconhecido'}). Reconectando...`);
-        setTimeout(() => startConnect(true), 3000);
+        setTimeout(() => startConnect(true).catch(console.error), 3000);
       }
     }
   });
@@ -304,17 +348,22 @@ function configurarListeners(client) {
   client.ev.on('messages.upsert', async ({ messages, type }) => {
     if (type !== 'notify') return;
     for (const msg of messages) {
-      if (!msg.message || msg.key.fromMe) continue;
+      try {
+        if (!msg.message || msg.key.fromMe) continue;
 
-      // 🚨 Verifica Anti-Payment
-      const bloqueado = await verificarAntiPayment(client, msg);
-      if (bloqueado) continue;
+        // 🚨 Verifica Anti-Payment
+        const bloqueado = await verificarAntiPayment(client, msg);
+        if (bloqueado) continue;
 
-      const isGroup = msg.key.remoteJid.endsWith('@g.us');
-      const sender = msg.key.participant || msg.key.remoteJid;
-      const pushName = msg.pushName || 'Desconhecido';
-      log(colors.cyan, '📥', `${pushName} (${sender.split('@')[0]})${isGroup ? ` › ${msg.key.remoteJid.split('@')[0]}` : ''}`);
-      await handleMessage(client, msg);
+        const isGroup = msg.key.remoteJid.endsWith('@g.us');
+        const sender = msg.key.participant || msg.key.remoteJid;
+        const pushName = msg.pushName || 'Desconhecido';
+        log(colors.cyan, '📥', `${pushName} (${sender.split('@')[0]})${isGroup ? ` › ${msg.key.remoteJid.split('@')[0]}` : ''}`);
+        await handleMessage(client, msg);
+      } catch (e) {
+        // Um erro em UM comando não pode derrubar o bot inteiro
+        log(colors.red, '❌', `Erro ao processar mensagem: ${e?.stack || e}`);
+      }
     }
   });
 
@@ -347,7 +396,9 @@ function configurarParticipantes(client) {
                   text: `🚫 *ANTI-FAKE*\n\n@${numero} foi removido por não ter número brasileiro.`,
                   mentions: [jid]
                 });
-              } catch {}
+              } catch (e) {
+                log(colors.red, '❌', `Anti-fake falhou: ${e.message}`);
+              }
             }
           }
         }
@@ -355,11 +406,12 @@ function configurarParticipantes(client) {
         if (configGP.bemVindo) {
           const meta = await client.groupMetadata(grupoJid).catch(() => null);
           const nomeGrupo = meta?.subject || 'o grupo';
+          const modelo = configGP.legendaBV || 'Bem-vindo(a) {nome} ao {grupo}!';
           for (const p of restantes) {
             const jid = extrairJid(p);
             if (!jid) continue;
             const nome = jid.split('@')[0].split(':')[0];
-            const legenda = configGP.legendaBV
+            const legenda = modelo
               .replace(/{nome}/g, `@${nome}`)
               .replace(/{grupo}/g, nomeGrupo);
             const payload = { text: legenda, mentions: [jid] };
@@ -376,7 +428,9 @@ function configurarParticipantes(client) {
       if (action === 'remove') {
         await verificarSaidaGrupo(client, grupoJid, participants, author);
       }
-    } catch {}
+    } catch (e) {
+      log(colors.red, '❌', `Erro em group-participants.update: ${e?.stack || e}`);
+    }
   });
 }
 
@@ -405,10 +459,16 @@ function configurarAntiCall(client) {
             text: `📵 *ANTI-CALL*\n\n@${call.from.split('@')[0].split(':')[0]} foi removido por iniciar uma chamada.`,
             mentions: [call.from]
           });
-        } catch {}
+        } catch (e) {
+          log(colors.red, '❌', `Anti-call falhou: ${e.message}`);
+        }
       }
     }
   });
 }
+
+// Evita que qualquer erro solto derrube o processo
+process.on('unhandledRejection', (e) => log(colors.red, '❌', `Promise rejeitada: ${e?.stack || e}`));
+process.on('uncaughtException', (e) => log(colors.red, '❌', `Erro não capturado: ${e?.stack || e}`));
 
 startConnect().catch(console.error);
