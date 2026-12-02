@@ -3,7 +3,7 @@ import { areJidsSameUser } from '@whiskeysockets/baileys';
 import { PREFIX, BOT_NAME, GRUPO_SUPORTE, GEMINI_API_KEY } from './config.js';
 import { getText, createReply } from './functions/helpers.js';
 import { isOwner, isAdmin, getRealSender } from './functions/permissions.js';
-import { temAluguelAtivo, getAluguelGlobal } from './functions/aluguel.js';
+import { temAluguelAtivo, getAluguelGlobal, aluguelPermite } from './functions/aluguel.js'; // <-- ADICIONADO AQUI
 import { registrarGrupo } from './functions/pokemonSpawn.js';
 import { lerConfig as lerAntiFlood } from './functions/antiflood.js';
 import { verificarBonusDiario, incrementarMensagem, incrementarComando, incrementarFigurinha } from './functions/rpg.js';
@@ -45,9 +45,9 @@ import { getCustomCommand } from './functions/customCommandsDB.js';
 // =========================================
 // IMPORTS DE COMANDOS
 // =========================================
-import { executeMenu, executeMenuAdmin, executeMenuRPG, executeMenuBaixar, executeMenuMembros, executeMenuReligioso, executeMenuCatolico, executeMenuVIP, executeMenuPokemon, executeMenuLista } from './commands/menu.js';
+import { executeMenu, executeMenuAdmin, executeMenuRPG, executeMenuCidade, executeMenuBaixar, executeMenuMembros, executeMenuReligioso, executeMenuCatolico, executeMenuVIP, executeMenuPokemon, executeMenuLista } from './commands/menu.js';
 import { executeMenuGame, executeDaily } from './commands/game.js';
-import { executeMenuOwner, executeSay, executeReiniciar, executeBotOff, executeBotOn, executeNickDono, executeFotoMenu, executeAddCoins, executeRmCoins, executeSetRecado, isBotRestrito, executeSetNomeIAGlobal } from './commands/owner.js';
+import { executeMenuOwner, executeSay, executeReiniciar, executeBotOff, executeBotOn, executeNickDono, executeFotoMenu, executeAddCoins, executeRmCoins, executeSetRecado, isBotRestrito, executeSetNomeIAGlobal, executeResetCoins } from './commands/owner.js';
 import { executeDefinirCmdFoto, executeRmCmdFoto, executeChannel, executeRmChannel } from './commands/owner_extras.js';
 import { executeModoParceria, executeAddParceria, executeDelParceria, executeListaParceria, executeBan, executeSetFotoGP, executeSetNomeGP } from './commands/adm.js';
 import { executeAntiPalavrao, executeAddPalavra, executeDelPalavra, executeListaPalavras, executeBemVindo, executeSetLegenda, executeSetFotoBV, executeAbrir, executeFechar, executeChamarAdmins, executeMute, executeDesmute, executeSorteio, executeBotAdm, executeAntiFake, executeAdvertir, executeRemoverWarn, executeLimparWarns, executeVerWarns, executeListarWarns, executeAntiBot, executeAntiPayment } from './commands/admin_extras.js';
@@ -68,11 +68,12 @@ import { executeRaspadinha, executeCassino, executeDuelo, executePresentear, exe
 import { executeFNAFStart, executeVerCamera, executeFecharCamera, executePorta, executeLuz, executeStatusFNAF } from './commands/fnaf.js';
 import { executeFazendas, executeComprarFazenda, executeMinhaFazenda, executeLojaAnimais, executeComprarAnimal, executeMelhorias, executeComprarMelhoria, executeColetar } from './commands/fazenda.js';
 
-// IMPORTS CIDADE (NOVO SISTEMA COM MENUS)
+// IMPORTS CIDADE
 import { 
-  executeMenuCidade, executeCidade, executeLojaCidade, executeComprarConstrucao,
+  executeCidade, executeLojaCidade, executeComprarConstrucao,
   executeCriarCidade, executeColetarImpostos, executeRankingCidade, 
-  executeDemolir, executeMelhorarEstrutura, executeProposta, executeAceitarProposta, executeRecusarProposta 
+  executePropostas, executeAceitarProposta, executeRecusarProposta,
+  executeDemolir, executeMelhorarEstrutura, executeConstruir 
 } from './commands/cidade.js';
 
 // IMPORTS RPG EXTRAS (PESCA, CLÃS, CASAMENTO)
@@ -423,9 +424,10 @@ export async function handleMessage(client, msg) {
   const bonus = verificarBonusDiario(sender);
   if (bonus.recebeu) { try { await client.sendMessage(jid, { text: `🎁 *BÔNUS DIÁRIO!*\nVocê recebeu 125 coins!` }, { quoted: msg }); } catch (e) {} }
 
+  // SISTEMA DE ALUGUEL (ATUALIZADO AQUI COM aluguelPermite)
   if (getAluguelGlobal() && isGroup && !ehDono) {
     const comandosDono = ['aluguelglobal', 'aluguel', 'reiniciar', 'botoff', 'boton', 'setdelay', 'setlimite', 'antiflood', 'addcoins', 'rmcoins', 'addvip', 'addcmdvip', 'antispam', 'autofechar', 'atualizarbot', 'addcmd', 'delcmd', 'setnomeia', 'gerar_comando'];
-    if (!comandosDono.includes(command) && !temAluguelAtivo(jid)) return;
+    if (!comandosDono.includes(command) && !aluguelPermite(jid)) return;
   }
 
   if (isBotRestrito() && !ehDono) return;
@@ -532,20 +534,20 @@ export async function handleMessage(client, msg) {
 
     // ================= CIDADE =================
     case 'menucidade': await executeMenuCidade(ctx); break;
-    case 'cidade':
-      if (args[0] === 'ranking') await executeRankingCidade(ctx);
+    case 'cidade': 
+      if (args[0] === 'aceitar') await executeAceitarProposta(ctx);
+      else if (args[0] === 'recusar') await executeRecusarProposta(ctx);
+      else if (args[0] === 'ranking') await executeRankingCidade(ctx);
       else await executeCidade(ctx);
       break;
+    case 'propostas': case 'proposta': await executePropostas(ctx); break;
+    case 'aceitarproposta': await executeAceitarProposta(ctx); break;
+    case 'recusarproposta': await executeRecusarProposta(ctx); break;
     case 'lojacidade': await executeLojaCidade(ctx); break;
     case 'comprarconstrucao': await executeComprarConstrucao(ctx); break;
     case 'criarcidade': await executeCriarCidade(ctx); break;
     case 'coletarimpostos': await executeColetarImpostos(ctx); break;
     case 'rankingcidade': await executeRankingCidade(ctx); break;
-    case 'demolir': await executeDemolir(ctx); break;
-    case 'melhorarestrutura': await executeMelhorarEstrutura(ctx); break;
-    case 'proposta': await executeProposta(ctx); break;
-    case 'aceitarproposta': await executeAceitarProposta(ctx); break;
-    case 'recusarproposta': await executeRecusarProposta(ctx); break;
 
     // ================= APIS YUTA =================
     case 'letra': await executeLetra(ctx); break;
@@ -597,6 +599,7 @@ export async function handleMessage(client, msg) {
       if (args[0] === 'admin') await executeMenuAdmin(ctx);
       else if (args[0] === 'game') await executeMenuGame(ctx);
       else if (args[0] === 'rpg') await executeMenuRPG(ctx);
+      else if (args[0] === 'cidade') await executeMenuCidade(ctx);
       else if (args[0] === 'pokemon' || args[0] === 'poke') await executeMenuPokemon(ctx);
       else if (args[0] === 'membros') await executeMenuMembros(ctx);
       else if (args[0] === 'religioso') await executeMenuReligioso(ctx);
@@ -667,6 +670,7 @@ export async function handleMessage(client, msg) {
     case 'say': await executeSay(ctx); break;
     case 'reiniciar': await executeReiniciar(ctx); break;
     case 'setnomeia': await executeSetNomeIAGlobal(ctx); break;
+    case 'resetcoins': case 'resetrpg': await executeResetCoins(ctx); break;
     
     // COMANDOS PERSONALIZADOS (DONO)
     case 'addcmd': await executeAddCmd(ctx); break;
@@ -937,4 +941,4 @@ export async function handleMessage(client, msg) {
       await client.sendMessage(jid, payload, { quoted: msg });
     } catch (e) {}
   }
-  }
+        }
