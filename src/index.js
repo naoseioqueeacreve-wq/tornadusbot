@@ -157,6 +157,9 @@ const TODOS_OS_COMANDOS = [
   "perfilrpg", "apostar", "investir", "roubar", "pix", "banco", "trabalhar", "empregos", "adotar", "pets", "trocarpet", "batalhapet", "comprarcasa", "casas", "data", "hora", "idade", "imc", "porcentagem", "porcento", "regra3", "regradetres", "juros", "senha", "gerarsenha", "sortear", "escolher", "contar", "inverter", "maiusculo", "upper", "minusculo", "lower", "morse", "binario", "base64", "validarcpf", "quem",
   "vipinfo", "vipsenha", "vipqr", "vipcifrar", "vipdecifrar", "vipemoji",
   "religiao", "registrarreligiao", "papa", "papas", "santuario", "bispo", "bispo-brasil", "padre", "santododia",
+  "aluguel", "aluguelglobal", "listar_alugueis", "limpar_alugueis", "rg_aluguel", "rm_aluguel", "rn_aluguel",
+  "buffs", "meusbuffs", "casamento", "cla", "comprarpocao", "lojapocoes", "emprestimo", "pagaremprestimo", "meunivel", "nivel",
+  "daily", "play", "playvideo", "playmp4", "pin", "listanegra", "proposta", "menutexto", "menulista", "menupoke", "menudownload", "setnomeia", "spotify-playlist",
   "entrar", "sair", "nuke", "seradm", "sermembro", "gerar_comando"
 ];
 
@@ -190,10 +193,71 @@ function calcularSimilaridade(str1, str2) {
   return Math.round(((maxLen - dist) / maxLen) * 100);
 }
 
+// Tira acento, maiúscula e separadores (-, _) para comparar de forma justa
+function normalizarCmd(str) {
+  return String(str).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[-_.]/g, '');
+}
+
+// Troca de letras vizinhas ("meun" -> "menu") conta como 1 erro só
+function temTransposicao(a, b) {
+  if (a.length !== b.length || a.length < 3) return false;
+  for (let i = 0; i < a.length - 1; i++) {
+    if (a[i] !== b[i]) {
+      return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
+    }
+  }
+  return false;
+}
+
+// Comandos que só o dono deve ver nas sugestões
+const COMANDOS_SO_DONO = new Set([
+  'say', 'reiniciar', 'resetcoins', 'resetrpg', 'addcmd', 'delcmd', 'atualizacao', 'botoff', 'boton', 'nick-dono', 'fotomenu',
+  'setdelay', 'setlimite', 'antiflood', 'addcoins', 'rmcoins', 'definircmdfoto', 'rmcmdfoto', 'channel', 'canal', 'rmchannel', 'rmcanal',
+  'horariooff', 'horario-off', 'auto-leitura', 'autoleitura', 'auto_leitura', 'antipv', 'setrecado', 'addvip', 'addcmdvip', 'rmcmdvip',
+  'aluguel', 'aluguelglobal', 'listar_alugueis', 'limpar_alugueis', 'rg_aluguel', 'rm_aluguel', 'rn_aluguel', 'menudono',
+  'entrar', 'sair', 'nuke', 'gerar_comando', 'setnomeia', 'modoia', 'personalidadeia', 'forcarraid', 'ativarraid', 'desativarraid',
+  'ativarspawn', 'desativarspawn', 'spawn'
+]);
+
+// Pontuação (0-100) de quanto o que a pessoa digitou parece com um comando
+function pontuarComando(digitado, cmd) {
+  const a = normalizarCmd(digitado);
+  const b = normalizarCmd(cmd);
+  if (!a || !b) return 0;
+  if (a === b) return 100;                                   // só diferia em acento/hífen/underline
+  if (temTransposicao(a, b)) return 92;                      // letras trocadas de lugar
+  let score = calcularSimilaridade(a, b);                    // erro de digitação
+  if (a.length >= 2 && b.startsWith(a)) score = Math.max(score, 70 + Math.min(a.length * 3, 20)); // começou a digitar
+  if (a.length >= 3 && b.includes(a)) score = Math.max(score, 62);                                // parte do nome
+  if (b.length >= 3 && a.startsWith(b)) score = Math.max(score, 65);                              // colou texto no comando (ex: menuadmin2)
+  return Math.min(score, 99);
+}
+
+function buscarComandosParecidos(digitado, { ehDono = false, ehVip = false, limite = 5 } = {}) {
+  const vistos = new Set();
+  const resultados = [];
+  for (const cmd of TODOS_OS_COMANDOS) {
+    const chave = normalizarCmd(cmd);
+    if (vistos.has(chave)) continue;                         // evita sugerir aliases repetidos
+    if (!ehDono && COMANDOS_SO_DONO.has(cmd)) continue;      // não sugere comando de dono pra membro
+    if (!ehDono && !ehVip && isVIPCommand(cmd)) continue;    // nem comando VIP pra quem não é VIP
+    const similaridade = pontuarComando(digitado, cmd);
+    const minimo = normalizarCmd(digitado).length <= 3 ? 60 : 50;
+    if (similaridade >= minimo) {
+      vistos.add(chave);
+      resultados.push({ comando: cmd, similaridade });
+    }
+  }
+  return resultados
+    .sort((x, y) => y.similaridade - x.similaridade || x.comando.length - y.comando.length)
+    .slice(0, limite);
+}
+
 // =========================================
 // ANTI-FLOOD
 // =========================================
 const historicoComandos = {};
+const avisosPrefixoVazio = {};
 const avisosEnviados = {};
 
 function podeUsarComando(sender, ehDono) {
@@ -448,7 +512,32 @@ export async function handleMessage(client, msg) {
 
   if (!body.startsWith(PREFIX)) return;
   const input = body.slice(PREFIX.length).trim();
-  if (!input) return;
+
+  // Só digitou o prefixo, sem nenhum comando
+  if (!input) {
+    const souDono = isOwner(sender);
+    if (isBotRestrito() && !souDono) return;
+    if (estaEmHorarioOff() && !souDono) return;
+    if (getAluguelGlobal() && isGroup && !souDono && !aluguelPermite(jid)) return;
+
+    // Evita spam se a pessoa ficar mandando só "/"
+    if (Date.now() - (avisosPrefixoVazio[sender] || 0) < 8000) return;
+    avisosPrefixoVazio[sender] = Date.now();
+
+    try {
+      await enviarBotoes(client, jid, {
+        titulo: '🤔 Nenhum comando digitado',
+        corpo: `Você digitou só o prefixo *${PREFIX}* e não escreveu nenhum comando.\n\nToque no botão abaixo para abrir o menu e ver tudo o que eu faço!`,
+        rodape: '© Pikachu Bot',
+        botoes: [botaoResposta('📜 Abrir menu', `${PREFIX}menu`)]
+      }, msg);
+    } catch {
+      try {
+        await client.sendMessage(jid, { text: `🤔 Você não digitou nenhum comando.\nUse *${PREFIX}menu* para ver a lista de comandos.` }, { quoted: msg });
+      } catch (e) {}
+    }
+    return;
+  }
 
   const [rawCommand, ...args] = input.split(/\s+/);
   const command = rawCommand.toLowerCase();
@@ -990,68 +1079,80 @@ export async function handleMessage(client, msg) {
     case 'padre': await executePadre(ctx); break;
     case 'santododia': await executeSantoDoDia(ctx); break;
     
-    default:
+    default: {
       // =========================================
-      // SISTEMA "VOCÊ QUIS DIZER?" (BUSCA POR SIMILARIDADE)
+      // SISTEMA "VOCÊ QUIS DIZER?" (BUSCA INTELIGENTE)
       // =========================================
-      if (command.length > 1) {
-        const matches = TODOS_OS_COMANDOS.map(cmd => ({
-          comando: cmd,
-          similaridade: calcularSimilaridade(command, cmd)
-        }))
-        .filter(m => m.similaridade >= 40) // Filtra só os que têm pelo menos 40% de semelhança
-        .sort((a, b) => b.similaridade - a.similaridade) // Ordena do mais parecido para o menos
-        .slice(0, 5); // Pega os 5 melhores
+      const matches = buscarComandosParecidos(command, { ehDono, ehVip: isVIP(sender) });
+      const argsTxt = q ? ` ${q}` : ''; // mantém o que a pessoa escreveu depois do comando
+      const botaoMenu = botaoResposta('📜 Abrir menu', `${PREFIX}menu`);
 
-        if (matches.length > 0) {
-          const melhor = matches[0];
-
-          // Se tiver 1 opção muito óbvia (diferença de 15% para o segundo colocado)
-          if (matches.length === 1 || (matches.length > 1 && (melhor.similaridade - matches[1].similaridade) >= 15)) {
-            const botoes = [
-              botaoResposta(`✅ Usar ${PREFIX}${melhor.comando}`, `${PREFIX}${melhor.comando}`)
-            ];
-            
-            try {
-              await enviarBotoes(client, jid, {
-                titulo: '🤔 Comando não encontrado',
-                corpo: `Acho que você quis dizer *${PREFIX}${melhor.comando}*?\n\n📊 Coincidência: *${melhor.similaridade}%*`,
-                rodape: '© Pikachu Bot',
-                botoes
-              }, msg);
-            } catch {
-              await reply(`🤔 Você quis dizer *${PREFIX}${melhor.comando}*? (Coincidência: ${melhor.similaridade}%)`);
-            }
-          } else {
-            // Se tiver várias opções parecidas, manda a lista
-            const secoes = [
-              {
-                titulo: "🔍 𝘾𝙊𝙈𝘼𝙉𝘿𝙊𝙎 𝙋𝘼𝙍𝙀𝘾𝙄𝘿𝙊𝙎 ↴",
-                linhas: matches.map(m => ({
-                  titulo: `${PREFIX}${m.comando}`,
-                  descricao: `Coincidência: ${m.similaridade}%`,
-                  tag: m.similaridade >= 60 ? "Provável" : "Opção",
-                  id: `${PREFIX}${m.comando}`
-                }))
-              }
-            ];
-            
-            const botoes = [ botaoLista('『 𝑽𝑬𝑹 𝑶𝑷𝑪̧𝑶̃𝑬𝑺 』', secoes) ];
-            
-            try {
-              await enviarBotoes(client, jid, {
-                titulo: '🤔 Comando não encontrado',
-                corpo: `O comando *${PREFIX}${command}* não existe.\n\nVocê quis dizer um desses abaixo?`,
-                rodape: '© Pikachu Bot',
-                botoes
-              }, msg);
-            } catch {
-              await reply(`🤔 Comando não encontrado. Opções parecidas:\n` + matches.map(m => `• ${PREFIX}${m.comando} (${m.similaridade}%)`).join('\n'));
-            }
+      if (matches.length === 0) {
+        if (command.length > 1) {
+          try {
+            await enviarBotoes(client, jid, {
+              titulo: '❓ Comando não encontrado',
+              corpo: `O comando *${PREFIX}${command}* não existe e não achei nenhum parecido.\n\nAbra o menu para ver os comandos disponíveis.`,
+              rodape: '© Pikachu Bot',
+              botoes: [botaoMenu]
+            }, msg);
+          } catch {
+            await reply(`❓ O comando *${PREFIX}${command}* não existe. Use *${PREFIX}menu* para ver a lista.`);
           }
         }
+        break;
       }
-      break; 
+
+      const melhor = matches[0];
+      const segundo = matches[1];
+      const obvio = !segundo || (melhor.similaridade - segundo.similaridade) >= 15 || melhor.similaridade >= 90;
+
+      if (obvio) {
+        try {
+          await enviarBotoes(client, jid, {
+            titulo: '🤔 Comando não encontrado',
+            corpo: `O comando *${PREFIX}${command}* não existe.\nVocê quis dizer *${PREFIX}${melhor.comando}*?\n\n📊 Coincidência: *${melhor.similaridade}%*`,
+            rodape: '© Pikachu Bot',
+            botoes: [
+              botaoResposta(`✅ Usar ${PREFIX}${melhor.comando}`, `${PREFIX}${melhor.comando}${argsTxt}`),
+              botaoMenu
+            ]
+          }, msg);
+        } catch {
+          await reply(`🤔 Você quis dizer *${PREFIX}${melhor.comando}*? (Coincidência: ${melhor.similaridade}%)`);
+        }
+        break;
+      }
+
+      // Várias opções parecidas: manda lista
+      const secoes = [
+        {
+          titulo: '🔍 𝘾𝙊𝙈𝘼𝙉𝘿𝙊𝙎 𝙋𝘼𝙍𝙀𝘾𝙄𝘿𝙊𝙎 ↴',
+          linhas: matches.map(m => ({
+            titulo: `${PREFIX}${m.comando}`,
+            descricao: `Coincidência: ${m.similaridade}%`,
+            tag: m.similaridade >= 60 ? 'Provável' : 'Opção',
+            id: `${PREFIX}${m.comando}${argsTxt}`
+          }))
+        },
+        {
+          titulo: '📜 𝙊𝙐𝙏𝙍𝘼𝙎 𝙊𝙋𝘾̧𝙊̃𝙀𝙎 ↴',
+          linhas: [{ titulo: `${PREFIX}menu`, descricao: 'Ver todos os comandos', tag: 'Menu', id: `${PREFIX}menu` }]
+        }
+      ];
+
+      try {
+        await enviarBotoes(client, jid, {
+          titulo: '🤔 Comando não encontrado',
+          corpo: `O comando *${PREFIX}${command}* não existe.\n\nVocê quis dizer um desses abaixo?`,
+          rodape: '© Pikachu Bot',
+          botoes: [botaoLista('『 𝑽𝑬𝑹 𝑶𝑷𝑪̧𝑶̃𝑬𝑺 』', secoes)]
+        }, msg);
+      } catch {
+        await reply(`🤔 Comando não encontrado. Opções parecidas:\n` + matches.map(m => `• ${PREFIX}${m.comando} (${m.similaridade}%)`).join('\n') + `\n\nOu use *${PREFIX}menu*.`);
+      }
+      break;
+    }
   }
 
   if (fotoExiste && ultimoTextoEnviado) {
