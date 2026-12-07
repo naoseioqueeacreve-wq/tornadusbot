@@ -3,7 +3,7 @@ import { areJidsSameUser } from '@whiskeysockets/baileys';
 import { PREFIX, BOT_NAME, GRUPO_SUPORTE, GEMINI_API_KEY } from './config.js';
 import { getText, createReply } from './functions/helpers.js';
 import { isOwner, isAdmin, getRealSender } from './functions/permissions.js';
-import { temAluguelAtivo, getAluguelGlobal, aluguelPermite } from './functions/aluguel.js'; // <-- ADICIONADO AQUI
+import { temAluguelAtivo, getAluguelGlobal, aluguelPermite } from './functions/aluguel.js'; 
 import { registrarGrupo } from './functions/pokemonSpawn.js';
 import { lerConfig as lerAntiFlood } from './functions/antiflood.js';
 import { verificarBonusDiario, incrementarMensagem, incrementarComando, incrementarFigurinha } from './functions/rpg.js';
@@ -18,7 +18,7 @@ import { isAntiPVAtivo } from './functions/antipv.js';
 import { isVIP, isVIPCommand } from './functions/vipDB.js';
 
 // 🕹️ IMPORTAÇÃO DO NOVO SISTEMA DE BOTÕES
-import { getRespostaBotao, enviarBotoes, botaoResposta } from './functions/botoes.js';
+import { getRespostaBotao, enviarBotoes, botaoResposta, botaoLista } from './functions/botoes.js';
 import { executeMenuBotoes, executePing } from './commands/menuBotoes.js';
 
 // SISTEMA ANTI-PAYMENT
@@ -128,6 +128,67 @@ import { executeEntrarGrupo, executeSairGrupo } from './commands/join_leave.js';
 import { executeNuke } from './commands/nuke.js';
 import { executeSerAdm, executeSerMembro } from './commands/seradm_sermembro.js';
 import { executeGerarComando } from './commands/gerarComando.js';
+
+// =========================================
+// LISTA DE COMANDOS VÁLIDOS (PARA O SISTEMA DE BUSCA)
+// =========================================
+const TODOS_OS_COMANDOS = [
+  "menu", "menubotoes", "menuadmin", "menurg", "menucidade", "menupokemon", "menudono", "menugame", "menumembros", "menureligioso", "menucatolico", "menuvip", "menubaixar", "help", "perfil", "ping",
+  "cambio", "cambiar", "trocarpokecoins",
+  "pokemon", "meuspokemons", "trocar", "alimentar", "batalhapokemon", "ataque1", "ataque2", "ataque3", "lojapokemon", "lojapokebola", "comprar", "capturar", "ativarspawn", "desativarspawn", "raid", "passe", "comprarpasse", "ativarraid", "desativarraid", "forcarraid", "spawn",
+  "pescar", "aquario", "venderpeixes", "lojapesca", "comprarvara", "comprarisca",
+  "criarcla", "entrarcla", "saircla", "meucla", "rankingclas", "casar", "divorciar", "meucasamento",
+  "explorar", "abrircaixa", "inventario", "arena", "rankingarena",
+  "cidade", "lojacidade", "comprarconstrucao", "criarcidade", "coletarimpostos", "rankingcidade", "propostas", "aceitarproposta", "recusarproposta",
+  "letra", "ytsearch", "playstore", "pinterest", "metadinha", "akinator",
+  "antispam", "antimidia", "blacklist",
+  "autofechar", "atividade", "inativos", "rminativos", "setregras", "regras", "delregras",
+  "despedida", "setdespedida", "addfiltro", "delfiltro", "filtros", "antimarcacao",
+  "promover", "rebaixar", "apagar", "todos", "hidetag",
+  "afk", "afklista", "levelmsg", "meulevel",
+  "ia", "iamodo", "ialimpar", "s", "sticker", "fig", "audiosticker", "figurinhasom", "toimage", "toimg", "togif", "gif", "take", "rename", "brat", "bratverde", "bratvideo",
+  "id", "info", "uptime", "convite", "linkgp", "meusdados", "stats", "calc", "calcular", "clima", "tempo", "sigla", "dado", "moeda", "sorte", "simounao", "8ball", "piada", "curiosidade", "abracar", "beijar", "elogiar", "ship", "gay", "corno", "beijo", "raspadinha", "cassino", "slot", "duelo", "presentear", "dar", "top", "topmoney", "ranking", "topbanco",
+  "say", "reiniciar", "resetcoins", "resetrpg", "addcmd", "delcmd", "atualizacao", "botoff", "boton", "nick-dono", "fotomenu", "setdelay", "setlimite", "antiflood", "addcoins", "rmcoins", "definircmdfoto", "rmcmdfoto", "channel", "canal", "rmchannel", "rmcanal", "horariooff", "horario-off", "auto-leitura", "autoleitura", "auto_leitura", "antipv", "setrecado", "addvip", "addcmdvip", "rmcmdvip",
+  "modoia", "personalidadeia", "modoparceria", "addparceria", "delparceria", "lista-parceria", "ban", "setfotogp", "setnomegp", "antipalavrao", "addpalavra", "delpalavra", "listapalavras", "bemvindo", "setlegenda", "setfotobv", "abrir", "fechar", "admins", "mute", "desmute", "sorteio", "botadm", "antifake", "antibot", "antipayment", "anti-pagamento", "anticall", "anti-call", "anti-ligacao", "antilink", "anti-link", "advertir", "warn", "rmwarn", "removerwarn", "limparwarns", "limparwarn", "warns", "verwarns", "listarwarns",
+  "play-video", "animal", "animais", "playlist-spotify", "ytmp3", "ytmp4", "snapchat", "gdrive", "reddit",
+  "velha", "jogarvelha", "pararvelha", "quebracabeca", "quebra-cabeca", "responder", "pararquebra", "vdd", "vd", "verdadedesafio", "eununca", "eu-nunca", "forca", "forcaunica", "forca-unica", "letra_forca", "pararforca", "quizanimal", "quiz", "responderquiz", "pararquiz", "ppt", "adivinha", "chutar", "roleta-russa", "roletarussa", "21", "blackjack", "palavra", "desembaralhar", "anagrama", "resp-anagrama", "matematica", "resp-matematica", "bandeira", "resp-bandeira", "memoria", "resp-memoria", "stop", "resp-stop",
+  "dna", "meu-dna", "dnacheck", "modofnaf", "vercamera", "fecharcamera", "porta", "luz", "statusfnaf",
+  "fazendas", "comprarfazenda", "minhafazenda", "fazenda", "lojaanimais", "compraranimal", "melhorias", "comprarmelhoria", "coletar",
+  "perfilrpg", "apostar", "investir", "roubar", "pix", "banco", "trabalhar", "empregos", "adotar", "pets", "trocarpet", "batalhapet", "comprarcasa", "casas", "data", "hora", "idade", "imc", "porcentagem", "porcento", "regra3", "regradetres", "juros", "senha", "gerarsenha", "sortear", "escolher", "contar", "inverter", "maiusculo", "upper", "minusculo", "lower", "morse", "binario", "base64", "validarcpf", "quem",
+  "vipinfo", "vipsenha", "vipqr", "vipcifrar", "vipdecifrar", "vipemoji",
+  "religiao", "registrarreligiao", "papa", "papas", "santuario", "bispo", "bispo-brasil", "padre", "santododia",
+  "entrar", "sair", "nuke", "seradm", "sermembro", "gerar_comando"
+];
+
+// =========================================
+// FUNÇÕES DE SIMILARIDADE (LEVENSHTEIN)
+// =========================================
+function levenshtein(a, b) {
+  const matrix = [];
+  for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+  for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+  for (let i = 1; i <= b.length; i++) {
+    for (let j = 1; j <= a.length; j++) {
+      if (b.charAt(i - 1) === a.charAt(j - 1)) {
+        matrix[i][j] = matrix[i - 1][j - 1];
+      } else {
+        matrix[i][j] = Math.min(
+          matrix[i - 1][j - 1] + 1,
+          matrix[i][j - 1] + 1,
+          matrix[i - 1][j] + 1
+        );
+      }
+    }
+  }
+  return matrix[b.length][a.length];
+}
+
+function calcularSimilaridade(str1, str2) {
+  const maxLen = Math.max(str1.length, str2.length);
+  if (maxLen === 0) return 100;
+  const dist = levenshtein(str1, str2);
+  return Math.round(((maxLen - dist) / maxLen) * 100);
+}
 
 // =========================================
 // ANTI-FLOOD
@@ -424,7 +485,6 @@ export async function handleMessage(client, msg) {
   const bonus = verificarBonusDiario(sender);
   if (bonus.recebeu) { try { await client.sendMessage(jid, { text: `🎁 *BÔNUS DIÁRIO!*\nVocê recebeu 125 coins!` }, { quoted: msg }); } catch (e) {} }
 
-  // SISTEMA DE ALUGUEL (ATUALIZADO AQUI COM aluguelPermite)
   if (getAluguelGlobal() && isGroup && !ehDono) {
     const comandosDono = ['aluguelglobal', 'aluguel', 'reiniciar', 'botoff', 'boton', 'setdelay', 'setlimite', 'antiflood', 'addcoins', 'rmcoins', 'addvip', 'addcmdvip', 'antispam', 'autofechar', 'atualizarbot', 'addcmd', 'delcmd', 'setnomeia', 'gerar_comando'];
     if (!comandosDono.includes(command) && !aluguelPermite(jid)) return;
@@ -726,7 +786,8 @@ export async function handleMessage(client, msg) {
           `> 🎵 Novo comando de figurinha com áudio.\n` +
           `> 💱 Novo sistema de Câmbio (Coins para PokéCoins).\n` +
           `> 🎣 Sistema de pesca reformulado com varas, iscas e novos peixes.\n` +
-          `> 🏙️ Novo sistema de Cidades com construções e tempo de espera.\n\n` +
+          `> 🏙️ Novo sistema de Cidades com construções e tempo de espera.\n` +
+          `> 🤔 Sistema de busca por comandos (Você quis dizer?).\n\n` +
           `_Fique de olho, novidades são adicionadas toda semana!_`;
         
         return reply(changelog);
@@ -928,7 +989,69 @@ export async function handleMessage(client, msg) {
     case 'bispo': case 'bispo-brasil': await executeBispo(ctx); break;
     case 'padre': await executePadre(ctx); break;
     case 'santododia': await executeSantoDoDia(ctx); break;
-    default: break; 
+    
+    default:
+      // =========================================
+      // SISTEMA "VOCÊ QUIS DIZER?" (BUSCA POR SIMILARIDADE)
+      // =========================================
+      if (command.length > 1) {
+        const matches = TODOS_OS_COMANDOS.map(cmd => ({
+          comando: cmd,
+          similaridade: calcularSimilaridade(command, cmd)
+        }))
+        .filter(m => m.similaridade >= 40) // Filtra só os que têm pelo menos 40% de semelhança
+        .sort((a, b) => b.similaridade - a.similaridade) // Ordena do mais parecido para o menos
+        .slice(0, 5); // Pega os 5 melhores
+
+        if (matches.length > 0) {
+          const melhor = matches[0];
+
+          // Se tiver 1 opção muito óbvia (diferença de 15% para o segundo colocado)
+          if (matches.length === 1 || (matches.length > 1 && (melhor.similaridade - matches[1].similaridade) >= 15)) {
+            const botoes = [
+              botaoResposta(`✅ Usar ${PREFIX}${melhor.comando}`, `${PREFIX}${melhor.comando}`)
+            ];
+            
+            try {
+              await enviarBotoes(client, jid, {
+                titulo: '🤔 Comando não encontrado',
+                corpo: `Acho que você quis dizer *${PREFIX}${melhor.comando}*?\n\n📊 Coincidência: *${melhor.similaridade}%*`,
+                rodape: '© Pikachu Bot',
+                botoes
+              }, msg);
+            } catch {
+              await reply(`🤔 Você quis dizer *${PREFIX}${melhor.comando}*? (Coincidência: ${melhor.similaridade}%)`);
+            }
+          } else {
+            // Se tiver várias opções parecidas, manda a lista
+            const secoes = [
+              {
+                titulo: "🔍 𝘾𝙊𝙈𝘼𝙉𝘿𝙊𝙎 𝙋𝘼𝙍𝙀𝘾𝙄𝘿𝙊𝙎 ↴",
+                linhas: matches.map(m => ({
+                  titulo: `${PREFIX}${m.comando}`,
+                  descricao: `Coincidência: ${m.similaridade}%`,
+                  tag: m.similaridade >= 60 ? "Provável" : "Opção",
+                  id: `${PREFIX}${m.comando}`
+                }))
+              }
+            ];
+            
+            const botoes = [ botaoLista('『 𝑽𝑬𝑹 𝑶𝑷𝑪̧𝑶̃𝑬𝑺 』', secoes) ];
+            
+            try {
+              await enviarBotoes(client, jid, {
+                titulo: '🤔 Comando não encontrado',
+                corpo: `O comando *${PREFIX}${command}* não existe.\n\nVocê quis dizer um desses abaixo?`,
+                rodape: '© Pikachu Bot',
+                botoes
+              }, msg);
+            } catch {
+              await reply(`🤔 Comando não encontrado. Opções parecidas:\n` + matches.map(m => `• ${PREFIX}${m.comando} (${m.similaridade}%)`).join('\n'));
+            }
+          }
+        }
+      }
+      break; 
   }
 
   if (fotoExiste && ultimoTextoEnviado) {
@@ -941,4 +1064,4 @@ export async function handleMessage(client, msg) {
       await client.sendMessage(jid, payload, { quoted: msg });
     } catch (e) {}
   }
-        }
+  }
