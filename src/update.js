@@ -2,10 +2,11 @@ import { exec } from 'child_process';
 import { promisify } from 'util';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 const execAsync = promisify(exec);
 
 const NOVIDADES_FILE = './data/novidades.json';
-const MAX_DIFF_CHARS = 30000;
+const MAX_DIFF_CHARS = 12000;
 
 function copiar(src, dest) {
   if (fs.existsSync(src)) {
@@ -20,36 +21,59 @@ function deletar(dir) {
 }
 
 // ---------------------------------------------------------------
-// 🧠 Resumo com IA (Gemini). Defina GEMINI_API_KEY no ambiente.
-// Se não tiver chave ou der erro, retorna null e usa o resumo simples.
+// 🧠 Resumo com IA usando a API do FreeLLM (a mesma do config.js)
+// Lê FREELLM_API_KEY e FREELLM_BASE_URL (e FREELLM_MODEL, se existir).
+// Se não achar a chave ou der erro, retorna null e usa o resumo simples.
 // ---------------------------------------------------------------
-async function resumirComIA(diff, commits) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || !diff.trim()) return null;
+async function carregarConfigIA() {
+  for (const p of ['./config.js', './src/config.js']) {
+    try {
+      const abs = path.resolve(p);
+      if (!fs.existsSync(abs)) continue;
+      const cfg = await import(pathToFileURL(abs).href);
+      if (cfg.FREELLM_API_KEY) return cfg;
+    } catch {}
+  }
+  return null;
+}
 
-  const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+async function resumirComIA(diff, commits) {
+  if (!diff.trim()) return null;
+
+  const cfg = await carregarConfigIA();
+  if (!cfg) return null;
+
+  const baseUrl = (cfg.FREELLM_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/$/, '');
+  const model = cfg.FREELLM_MODEL || process.env.FREELLM_MODEL || 'llama-3.3-70b-versatile';
+
   const prompt =
-    `Você é o assistente de um bot de WhatsApp. Abaixo está o DIFF (código antigo vs novo) ` +
-    `da última atualização do bot e as mensagens de commit.\n\n` +
-    `Explique em português, para usuários comuns (não programadores), o que há de NOVO ou foi ` +
-    `MELHORADO. Regras:\n` +
+    `Abaixo está o DIFF (código antigo vs novo) da última atualização do bot de WhatsApp e as mensagens de commit.\n\n` +
+    `Explique em português, para usuários comuns (não programadores), o que há de NOVO ou foi MELHORADO. Regras:\n` +
     `- Use uma lista curta, uma linha por novidade, cada uma começando com um emoji.\n` +
     `- Foque no que o usuário percebe (comandos, sistemas, funções). Ex: "🛡️ Ban automático para quem falar palavrão".\n` +
     `- Ignore refatorações internas, formatação, comentários e mudanças sem efeito visível.\n` +
-    `- Não invente nada que não esteja no diff. Máximo de 10 itens.\n\n` +
+    `- Não invente nada que não esteja no diff. Máximo de 10 itens.\n` +
+    `- Responda só com a lista, sem introdução.\n\n` +
     `COMMITS:\n${commits || '(sem commits)'}\n\nDIFF:\n${diff.slice(0, MAX_DIFF_CHARS)}`;
 
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-      }
-    );
+    const res = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${cfg.FREELLM_API_KEY}`
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.2,
+        messages: [
+          { role: 'system', content: 'Você resume atualizações de um bot de WhatsApp para os usuários.' },
+          { role: 'user', content: prompt }
+        ]
+      })
+    });
     const json = await res.json();
-    return json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+    return json?.choices?.[0]?.message?.content?.trim() || null;
   } catch {
     return null;
   }
