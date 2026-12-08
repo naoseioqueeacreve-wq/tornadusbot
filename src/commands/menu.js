@@ -67,7 +67,7 @@ export async function executeMenu(ctx) {
   const ehDono = isOwner(sender);
 
   let menuText =
-    `╭━〔 ⚡ 𝐏𝐈𝐊𝐀𝐂𝐇𝐔 𝐁𝐎𝐓 🍃 〕━╮\n` +
+    `╭━〔 ⚡ 𝐏𝐈𝐊𝐀𝐂𝐇𝐔 𝐁𝐎𝐓  〕━╮\n` +
     `│\n` +
     `│  ⚡ Olá, @${numero}!\n` +
     `│\n` +
@@ -95,7 +95,7 @@ export async function executeMenu(ctx) {
     `│  🕊️ ${PREFIX}menureligioso\n` +
     `│  💎 ${PREFIX}menuvip\n` +
     `│  👑 ${PREFIX}menudono\n` +
-    `╰━〔 ⚡ Pikachu Bot 🍃 〕━╯\n\n` +
+    `╰━〔 ⚡*feito por jao™*〕━╯\n\n` +
     `👇 *Toque no botão abaixo para acessar os menus!*`;
 
   const secoes = [
