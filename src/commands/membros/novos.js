@@ -1,6 +1,6 @@
-import { PREFIX, BOT_NAME, API_KEY } from '../config.js';
-import { getUsuario, salvarUsuario, lerDB } from '../functions/rpg.js';
-import { enviarMidia } from '../functions/midia.js';
+import { PREFIX, BOT_NAME, API_KEY } from '../../config.js';
+import { getUsuario, salvarUsuario, lerDB } from '../../functions/rpg.js';
+import { enviarMidia } from '../../functions/midia.js';
 
 // =========================================
 // 💰 ECONOMIA

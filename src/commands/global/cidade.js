@@ -1,6 +1,6 @@
-import { PREFIX } from '../config.js';
-import { getUsuario, salvarUsuario } from '../functions/rpg.js';
-import { enviarBotoes, botaoLista, botaoResposta } from '../functions/botoes.js';
+import { PREFIX } from '../../config.js';
+import { getUsuario, salvarUsuario } from '../../functions/rpg.js';
+import { enviarBotoes, botaoLista, botaoResposta } from '../../functions/botoes.js';
 import { 
   getCidade, 
   salvarCidade, 
@@ -12,7 +12,7 @@ import {
   calcularFelicidade,
   calcularNivelCidade,
   sortearEmpresario
-} from '../functions/cidadeDB.js'; 
+} from '../../functions/cidadeDB.js'; 
 
 // =========================================
 // CONFIGURAÇÕES DOS EDIFÍCIOS E TEMPOS

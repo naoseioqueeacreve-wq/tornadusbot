@@ -1,11 +1,11 @@
-import { PREFIX } from '../config.js';
-import { isOwner } from '../functions/permissions.js';
+import { PREFIX } from '../../config.js';
+import { isOwner } from '../../functions/permissions.js';
 import {
   lerConfig,
   setDelay,
   setLimite,
   setAtivo
-} from '../functions/antiflood.js';
+} from '../../functions/antiflood.js';
 
 // =========================================
 // COMANDO: !setdelay <segundos>

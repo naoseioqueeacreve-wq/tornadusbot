@@ -13,8 +13,8 @@ import {
   timersAtivos,
   tickTimersAtivos,
   cameraTimers
-} from '../functions/fnaf.js';
-import { isOwner, isAdmin } from '../functions/permissions.js';
+} from '../../functions/fnaf.js';
+import { isOwner, isAdmin } from '../../functions/permissions.js';
 import fs from 'node:fs';
 
 function temPermissao(ctx) {

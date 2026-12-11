@@ -1,4 +1,4 @@
-import { PREFIX, API_KEY } from '../config.js';
+import { PREFIX, API_KEY } from '../../config.js';
 
 // =========================================
 // FUNÇÃO AUXILIAR: Requisição para API Bronxys

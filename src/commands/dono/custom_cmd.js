@@ -1,5 +1,5 @@
-import { addCustomCommand, removeCustomCommand } from '../functions/customCommandsDB.js';
-import { isOwner } from '../functions/permissions.js';
+import { addCustomCommand, removeCustomCommand } from '../../functions/customCommandsDB.js';
+import { isOwner } from '../../functions/permissions.js';
 
 // =========================================
 // COMANDO: !addcmd <nome> | <resposta>

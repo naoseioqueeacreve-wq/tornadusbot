@@ -1,14 +1,14 @@
-import { PREFIX } from '../config.js';
-import { isAdmin, isOwner } from '../functions/permissions.js';
-import { getText } from '../functions/helpers.js';
-import { adicionarWarn, limparWarns } from '../functions/adminDB.js';
+import { PREFIX } from '../../config.js';
+import { isAdmin, isOwner } from '../../functions/permissions.js';
+import { getText } from '../../functions/helpers.js';
+import { adicionarWarn, limparWarns } from '../../functions/adminDB.js';
 import {
   TIPOS_MIDIA,
   getProtecao,
   salvarProtecao,
   registrarMensagemSpam,
   resetarHistoricoSpam
-} from '../functions/protecaoDB.js';
+} from '../../functions/protecaoDB.js';
 
 // =========================================
 // AUXILIARES

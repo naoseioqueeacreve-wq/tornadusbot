@@ -1,11 +1,11 @@
-import { isAdmin, isOwner } from '../functions/permissions.js';
+import { isAdmin, isOwner } from '../../functions/permissions.js';
 import {
   getModoParceria,
   setModoParceria,
   adicionarParceria,
   removerParceria,
   listarParceiros
-} from '../functions/parceria.js';
+} from '../../functions/parceria.js';
 
 // =========================================
 // FUNÇÃO AUXILIAR: Verifica se é ADM ou dono

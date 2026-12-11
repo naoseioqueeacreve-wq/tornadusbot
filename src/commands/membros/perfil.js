@@ -1,5 +1,5 @@
-import { getUsuario } from '../functions/rpg.js';
-import { isOwner, isAdmin } from '../functions/permissions.js';
+import { getUsuario } from '../../functions/rpg.js';
+import { isOwner, isAdmin } from '../../functions/permissions.js';
 
 // =========================================
 // FUNÇÕES AUXILIARES

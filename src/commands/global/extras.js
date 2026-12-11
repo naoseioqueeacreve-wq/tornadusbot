@@ -1,5 +1,5 @@
-import { PREFIX } from '../config.js';
-import { getUsuario, salvarUsuario } from '../functions/rpg.js';
+import { PREFIX } from '../../config.js';
+import { getUsuario, salvarUsuario } from '../../functions/rpg.js';
 import {
   getUsuario as getUserExtra,
   salvarUsuario as saveUserExtra,
@@ -12,7 +12,7 @@ import {
   pagarEmprestimo,
   quitarEmprestimo,
   emprestimoVencido
-} from '../functions/extrasDB.js';
+} from '../../functions/extrasDB.js';
 
 // =========================================
 // XP / NÍVEL

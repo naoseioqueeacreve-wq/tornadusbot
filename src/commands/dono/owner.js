@@ -1,15 +1,15 @@
-import { OWNER_NUMBER, OWNER_NICK, MENU_FOTOS, PREFIX } from '../config.js';
-import { isOwner } from '../functions/permissions.js';
+import { OWNER_NUMBER, OWNER_NICK, MENU_FOTOS, PREFIX } from '../../config.js';
+import { isOwner } from '../../functions/permissions.js';
 import {
   getUsuario,
   salvarUsuario,
   lerDB,
   salvarDB
-} from '../functions/rpg.js';
-import { getNomePadraoGlobal, setNomePadraoGlobal } from '../functions/iaGrupoDB.js';
+} from '../../functions/rpg.js';
+import { getNomePadraoGlobal, setNomePadraoGlobal } from '../../functions/iaGrupoDB.js';
 import fs from 'node:fs';
 import path from 'node:path';
-import { enviarBotoes, botaoResposta } from '../functions/botoes.js';
+import { enviarBotoes, botaoResposta } from '../../functions/botoes.js';
 
 // =========================================
 // ESTADO GLOBAL DO BOT
@@ -227,7 +227,7 @@ export async function executeNickDono(ctx) {
   if (nome.length < 2) return reply('❌ Pelo menos 2 caracteres.');
 
   await salvarConfig('OWNER_NICK', nome);
-  const config = await import('../config.js');
+  const config = await import('../../config.js');
   config.OWNER_NICK = nome;
 
   return reply(`✅ Nick do dono: *${nome}*`);

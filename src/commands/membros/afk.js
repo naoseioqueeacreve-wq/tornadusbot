@@ -1,4 +1,4 @@
-import { setAFK, getAFK, listarAFK, formatarTempoAFK } from '../functions/afkDB.js';
+import { setAFK, getAFK, listarAFK, formatarTempoAFK } from '../../functions/afkDB.js';
 
 export async function executeAfk(ctx) {
   const { reply, sender, q, pushName, msg } = ctx;

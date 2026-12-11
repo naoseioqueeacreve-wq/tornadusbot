@@ -1,12 +1,12 @@
-import { PREFIX } from '../config.js';
-import { getUsuario, salvarUsuario } from '../functions/rpg.js';
+import { PREFIX } from '../../config.js';
+import { getUsuario, salvarUsuario } from '../../functions/rpg.js';
 import {
   getUsuario as getUserAvancado,
   salvarUsuario as saveUserAvancado,
   REGIOES,
   ITENS_LOOT,
   sortearItemLoot
-} from '../functions/rpgAvancadoDB.js';
+} from '../../functions/rpgAvancadoDB.js';
 
 // =========================================
 // EXPLORAÇÃO
@@ -289,7 +289,7 @@ export async function executeArena(ctx) {
 export async function executeRankingArena(ctx) {
   const { reply } = ctx;
   // Simples: mostra os usuários com mais vitórias
-  const { lerDB } = await import('../functions/rpgAvancadoDB.js');
+  const { lerDB } = await import('../../functions/rpgAvancadoDB.js');
   const db = lerDB();
   const lista = Object.entries(db.usuarios)
     .filter(([, u]) => u.arena.vitorias > 0)

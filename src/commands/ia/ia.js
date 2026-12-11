@@ -1,4 +1,4 @@
-import { PREFIX, BOT_NAME, GRUPO_SUPORTE, GEMINI_API_KEY } from '../config.js';
+import { PREFIX, BOT_NAME, GRUPO_SUPORTE, GEMINI_API_KEY } from '../../config.js';
 
 // =========================================
 // ESTADO

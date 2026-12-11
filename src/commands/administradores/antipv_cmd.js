@@ -1,6 +1,6 @@
-import { PREFIX } from '../config.js';
-import { isOwner } from '../functions/permissions.js';
-import { setAntiPV, isAntiPVAtivo } from '../functions/antipv.js';
+import { PREFIX } from '../../config.js';
+import { isOwner } from '../../functions/permissions.js';
+import { setAntiPV, isAntiPVAtivo } from '../../functions/antipv.js';
 
 export async function executeAntiPV(ctx) {
   const { reply, sender, args } = ctx;

@@ -1,5 +1,5 @@
-import { chamarAPI } from '../functions/api.js';
-import { PREFIX } from '../config.js';
+import { chamarAPI } from '../../functions/api.js';
+import { PREFIX } from '../../config.js';
 
 export async function executePlay(ctx) {
   const { q, reply, client, msg } = ctx;
@@ -45,7 +45,7 @@ export async function executePlay(ctx) {
     );
 
     // 🎵 Baixa e envia o áudio
-    const audioUrl = `https://api.bronxyshost.com.br/api-bronxys/play?nome_url=${encodeURIComponent(q)}&apikey=${(await import('../config.js')).API_KEY}`;
+    const audioUrl = `https://api.bronxyshost.com.br/api-bronxys/play?nome_url=${encodeURIComponent(q)}&apikey=${(await import('../../config.js')).API_KEY}`;
 
     await client.sendMessage(
       msg.key.remoteJid,

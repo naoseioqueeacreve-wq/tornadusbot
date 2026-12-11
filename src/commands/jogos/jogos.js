@@ -1,7 +1,7 @@
-import { PREFIX, BOT_NAME } from '../config.js';
-import { getUsuario, salvarUsuario } from '../functions/rpg.js';
-import { isAdmin, isOwner } from '../functions/permissions.js';
-import { enviarMidia } from '../functions/midia.js';
+import { PREFIX, BOT_NAME } from '../../config.js';
+import { getUsuario, salvarUsuario } from '../../functions/rpg.js';
+import { isAdmin, isOwner } from '../../functions/permissions.js';
+import { enviarMidia } from '../../functions/midia.js';
 
 // =========================================
 // ESTADO DOS JOGOS

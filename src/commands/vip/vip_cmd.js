@@ -1,6 +1,6 @@
-import { PREFIX } from '../config.js';
-import { isOwner } from '../functions/permissions.js';
-import { addVIP, addVIPCommand, removeVIPCommand } from '../functions/vipDB.js';
+import { PREFIX } from '../../config.js';
+import { isOwner } from '../../functions/permissions.js';
+import { addVIP, addVIPCommand, removeVIPCommand } from '../../functions/vipDB.js';
 
 // =========================================
 // COMANDO: /addvip @user <dias> OU /addvip <numero> <dias>

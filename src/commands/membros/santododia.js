@@ -1,5 +1,5 @@
-import { PREFIX } from '../config.js';
-import { verificarCooldownSanto, registrarUsoSanto } from '../functions/santoDB.js';
+import { PREFIX } from '../../config.js';
+import { verificarCooldownSanto, registrarUsoSanto } from '../../functions/santoDB.js';
 
 // =========================================
 // BANCO DE DADOS DOS SANTOS

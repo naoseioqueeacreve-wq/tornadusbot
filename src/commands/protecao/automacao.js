@@ -1,7 +1,7 @@
-import { PREFIX } from '../config.js';
-import { isAdmin, isOwner } from '../functions/permissions.js';
-import { getText } from '../functions/helpers.js';
-import { getExtra, setExtra } from '../functions/gestaoDB.js';
+import { PREFIX } from '../../config.js';
+import { isAdmin, isOwner } from '../../functions/permissions.js';
+import { getText } from '../../functions/helpers.js';
+import { getExtra, setExtra } from '../../functions/gestaoDB.js';
 import {
   semAcento,
   soDigitos,

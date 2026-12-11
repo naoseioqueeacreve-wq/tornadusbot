@@ -1,4 +1,4 @@
-import { PREFIX } from '../config.js';
+import { PREFIX } from '../../config.js';
 import {
   CONFIG_RAID,
   TIERS,
@@ -17,7 +17,7 @@ import {
   textoChefe,
   fmtNum,
   fmtTempo
-} from '../functions/pokemonRaid.js';
+} from '../../functions/pokemonRaid.js';
 
 // =========================================
 // AUXILIARES
@@ -27,7 +27,7 @@ function tag(jid) {
 }
 
 async function soDono(ctx) {
-  const { isOwner } = await import('../functions/permissions.js');
+  const { isOwner } = await import('../../functions/permissions.js');
   if (!isOwner(ctx.sender)) {
     await ctx.reply('❌ Apenas o dono do bot pode usar este comando.');
     return false;

@@ -1,8 +1,8 @@
 import fs from 'node:fs';
-import { PREFIX, OWNER_NUMBER } from '../config.js'; // 👈 Adicionado OWNER_NUMBER
-import { isOwner, isAdmin } from '../functions/permissions.js';
-import { isVIP } from '../functions/vipDB.js';
-import { enviarBotoes, botaoLista, botaoResposta } from '../functions/botoes.js';
+import { PREFIX, OWNER_NUMBER } from '../../config.js'; // 👈 Adicionado OWNER_NUMBER
+import { isOwner, isAdmin } from '../../functions/permissions.js';
+import { isVIP } from '../../functions/vipDB.js';
+import { enviarBotoes, botaoLista, botaoResposta } from '../../functions/botoes.js';
 
 // =========================================
 // PERSONALIZAÇÃO (é só trocar aqui)

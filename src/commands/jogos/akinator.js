@@ -1,6 +1,6 @@
 import fs from 'node:fs';
-import { PREFIX } from '../config.js';
-import { registrarVitoriaBot, registrarVitoriaJogador, getRankingAkinator } from '../functions/akinatorDB.js';
+import { PREFIX } from '../../config.js';
+import { registrarVitoriaBot, registrarVitoriaJogador, getRankingAkinator } from '../../functions/akinatorDB.js';
 
 const caminhoPersonagens = './src/database/personagens.json';
 let PERSONAGENS = [];

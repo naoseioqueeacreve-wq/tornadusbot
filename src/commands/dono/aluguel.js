@@ -1,5 +1,5 @@
-import { PREFIX } from '../config.js';
-import { isOwner } from '../functions/permissions.js';
+import { PREFIX } from '../../config.js';
+import { isOwner } from '../../functions/permissions.js';
 import {
   lerAlugueis,
   salvarAlugueis,
@@ -10,7 +10,7 @@ import {
   estadoAluguel,
   formatarData,
   avisosIniciais
-} from '../functions/aluguel.js';
+} from '../../functions/aluguel.js';
 
 const AJUDA_TEMPO =
   `⏱️ *Formatos de tempo:*\n` +

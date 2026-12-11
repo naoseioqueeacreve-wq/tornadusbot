@@ -1,7 +1,7 @@
-import { PREFIX } from '../config.js';
-import { isOwner, isAdmin } from '../functions/permissions.js';
-import { isVIP } from '../functions/vipDB.js';
-import { setReligiao, getReligiao } from '../functions/religiaoDB.js';
+import { PREFIX } from '../../config.js';
+import { isOwner, isAdmin } from '../../functions/permissions.js';
+import { isVIP } from '../../functions/vipDB.js';
+import { setReligiao, getReligiao } from '../../functions/religiaoDB.js';
 
 export async function executeReligiao(ctx) {
   const { sender, pushName, reply, q, isGroup, groupMetadata } = ctx;

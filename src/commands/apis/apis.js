@@ -1,4 +1,4 @@
-import { PREFIX } from '../config.js';
+import { PREFIX } from '../../config.js';
 
 // 🔑 Token da Yuta API
 const YUTA_TOKEN = "yuta_9bfa99cced64a546e7b775d86a2670899d287015e4320276";

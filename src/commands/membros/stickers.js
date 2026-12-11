@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import * as config from '../config.js';
+import * as config from '../../config.js';
 
 const PREFIX = config.PREFIX || '/';
 const PACK_PADRAO = config.BOT_NAME || 'Freddy Bots';
@@ -419,7 +419,7 @@ export async function executeTake(ctx) {
 export async function executeBrat(ctx) {
   const { client, msg, reply, q = '' } = ctx;
   const jid = msg.key.remoteJid;
-  const { API_KEY } = await import('../config.js');
+  const { API_KEY } = await import('../../config.js');
 
   if (!q.trim()) {
     return reply(
@@ -457,7 +457,7 @@ export async function executeBrat(ctx) {
 export async function executeBratVerde(ctx) {
   const { client, msg, reply, q = '' } = ctx;
   const jid = msg.key.remoteJid;
-  const { API_KEY } = await import('../config.js');
+  const { API_KEY } = await import('../../config.js');
 
   if (!q.trim()) {
     return reply(
@@ -495,7 +495,7 @@ export async function executeBratVerde(ctx) {
 export async function executeBratVideo(ctx) {
   const { client, msg, reply, q = '' } = ctx;
   const jid = msg.key.remoteJid;
-  const { API_KEY } = await import('../config.js');
+  const { API_KEY } = await import('../../config.js');
 
   if (!q.trim()) {
     return reply(`🎬 Use: ${PREFIX}bratvideo <texto>`);

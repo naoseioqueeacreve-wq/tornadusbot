@@ -1,5 +1,5 @@
-import { isOwner } from '../functions/permissions.js';
-import { lerAlugueis, salvarAlugueis, tempoRestante } from '../functions/aluguel.js';
+import { isOwner } from '../../functions/permissions.js';
+import { lerAlugueis, salvarAlugueis, tempoRestante } from '../../functions/aluguel.js';
 
 // =========================================
 // COMANDO: !listar_alugueis (DEBUG)

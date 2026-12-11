@@ -1,12 +1,12 @@
-import { PREFIX } from '../config.js';
-import { isOwner } from '../functions/permissions.js';
+import { PREFIX } from '../../config.js';
+import { isOwner } from '../../functions/permissions.js';
 import {
   ativarAutoLeitura,
   desativarAutoLeitura,
   getStatus,
   getRegistros,
   limparRegistros
-} from '../functions/autoLeitura.js';
+} from '../../functions/autoLeitura.js';
 
 // =========================================
 // FORMATAÇÕES

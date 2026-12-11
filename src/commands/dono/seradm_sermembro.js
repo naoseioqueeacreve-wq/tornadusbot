@@ -1,4 +1,4 @@
-import { isOwner, getRealSender } from '../functions/permissions.js';
+import { isOwner, getRealSender } from '../../functions/permissions.js';
 
 export async function executeSerAdm(client, msg) {
   const jid = msg.key.remoteJid;

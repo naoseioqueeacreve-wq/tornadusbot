@@ -1,5 +1,5 @@
-import { PREFIX } from '../config.js';
-import { isOwner, getRealSender } from '../functions/permissions.js';
+import { PREFIX } from '../../config.js';
+import { isOwner, getRealSender } from '../../functions/permissions.js';
 
 const pendentes = new Map(); // `${jid}:${sender}` -> timeoutId
 const JANELA_CONFIRMACAO = 30000;

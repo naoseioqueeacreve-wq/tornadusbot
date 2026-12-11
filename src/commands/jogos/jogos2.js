@@ -1,5 +1,5 @@
-import { PREFIX } from '../config.js';
-import { getUsuario, salvarUsuario } from '../functions/rpg.js';
+import { PREFIX } from '../../config.js';
+import { getUsuario, salvarUsuario } from '../../functions/rpg.js';
 
 // =========================================
 // ESTADO DOS JOGOS

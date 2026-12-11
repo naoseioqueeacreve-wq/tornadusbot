@@ -1,6 +1,6 @@
-import { PREFIX } from '../config.js';
-import { isOwner } from '../functions/permissions.js';
-import { isVIP, getVipExpiracao } from '../functions/vipDB.js';
+import { PREFIX } from '../../config.js';
+import { isOwner } from '../../functions/permissions.js';
+import { isVIP, getVipExpiracao } from '../../functions/vipDB.js';
 import fs from 'node:fs';
 import path from 'node:path';
 

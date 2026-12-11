@@ -1,8 +1,8 @@
-import { PREFIX } from '../config.js';
+import { PREFIX } from '../../config.js';
 import {
   getUsuario,
   salvarUsuario
-} from '../functions/rpg.js';
+} from '../../functions/rpg.js';
 import {
   getFazenda,
   salvarFazenda,
@@ -11,7 +11,7 @@ import {
   MELHORIAS,
   calcularProducao,
   calcularAcumulado
-} from '../functions/fazendaDB.js';
+} from '../../functions/fazendaDB.js';
 
 // =========================================
 // COMANDO: !fazendas

@@ -1,7 +1,7 @@
-import { PREFIX, FREELLM_API_KEY, FREELLM_BASE_URL } from '../config.js';
-import { isOwner } from '../functions/permissions.js';
+import { PREFIX, FREELLM_API_KEY, FREELLM_BASE_URL } from '../../config.js';
+import { isOwner } from '../../functions/permissions.js';
 // Importando o sistema de botões (cópia)
-import { enviarBotoes, botaoCopiar } from '../functions/botoes.js';
+import { enviarBotoes, botaoCopiar } from '../../functions/botoes.js';
 
 // Função auxiliar para limpar as crases e a palavra "javascript" que a IA insere
 function limparCodigo(str) {

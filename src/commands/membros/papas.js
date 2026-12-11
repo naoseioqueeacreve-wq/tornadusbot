@@ -1,4 +1,4 @@
-import { PREFIX } from '../config.js';
+import { PREFIX } from '../../config.js';
 
 export async function executePapa(ctx) {
   const { client, msg, q, reply } = ctx;

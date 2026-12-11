@@ -1,11 +1,11 @@
-import { BOT_NAME, PREFIX, OWNER_NICK } from '../config.js';
-import { isOwner, isAdmin } from '../functions/permissions.js';
-import { getVIPCommands, isVIP, getVipExpiracao } from '../functions/vipDB.js';
-import { getReligiao } from '../functions/religiaoDB.js';
+import { BOT_NAME, PREFIX, OWNER_NICK } from '../../config.js';
+import { isOwner, isAdmin } from '../../functions/permissions.js';
+import { getVIPCommands, isVIP, getVipExpiracao } from '../../functions/vipDB.js';
+import { getReligiao } from '../../functions/religiaoDB.js';
 import fs from 'node:fs';
 
 // 🕹️ IMPORTAÇÃO DO SISTEMA DE BOTÕES
-import { enviarBotoes, botaoLista, botaoResposta } from '../functions/botoes.js';
+import { enviarBotoes, botaoLista, botaoResposta } from '../../functions/botoes.js';
 
 // =========================================
 // FUNÇÃO AUXILIAR

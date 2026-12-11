@@ -1,4 +1,4 @@
-import { isOwner } from '../functions/permissions.js';
+import { isOwner } from '../../functions/permissions.js';
 import {
   setFotoComando,
   removerFotoComando,
@@ -7,7 +7,7 @@ import {
   setCanal,
   removerCanal,
   getCanal
-} from '../functions/configGlobal.js';
+} from '../../functions/configGlobal.js';
 import fs from 'node:fs';
 import path from 'node:path';
 

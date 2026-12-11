@@ -1,10 +1,10 @@
-import { PREFIX } from '../config.js';
-import { isAdmin, isOwner } from '../functions/permissions.js';
+import { PREFIX } from '../../config.js';
+import { isAdmin, isOwner } from '../../functions/permissions.js';
 import {
   setModoIAGrupo,
   getConfigIAGrupo,
   setPersonalidadeIAGrupo
-} from '../functions/iaGrupoDB.js';
+} from '../../functions/iaGrupoDB.js';
 import {
   PERSONALIDADES,
   CHAVES_PERSONALIDADE,
@@ -14,7 +14,7 @@ import {
   resolverPersonalidade,
   semAcento,
   preencher
-} from '../functions/iaGrupoCore.js';
+} from '../../functions/iaGrupoCore.js';
 
 function nomeDoModo(modo) {
   if (modo === 1) return 'Perguntas (modo 1)';

@@ -1,11 +1,11 @@
-import { PREFIX } from '../config.js';
-import { isOwner } from '../functions/permissions.js';
+import { PREFIX } from '../../config.js';
+import { isOwner } from '../../functions/permissions.js';
 import {
   configurarHorarioOff,
   cancelarHorarioOff,
   getInfoHorarioOff,
   formatarTempo
-} from '../functions/horarioOff.js';
+} from '../../functions/horarioOff.js';
 
 // =========================================
 // VALIDA FORMATO DE HORA "HH:MM"

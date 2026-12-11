@@ -1,4 +1,4 @@
-import { isAdmin, isOwner } from '../functions/permissions.js';
+import { isAdmin, isOwner } from '../../functions/permissions.js';
 import {
   getGrupo,
   setAntiPalavrao,
@@ -21,7 +21,7 @@ import {
   salvarGrupo,
   lerDB,
   salvarDB
-} from '../functions/adminDB.js';
+} from '../../functions/adminDB.js';
 import fs from 'node:fs';
 import path from 'node:path';
 

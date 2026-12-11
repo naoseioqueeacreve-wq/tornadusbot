@@ -1,7 +1,7 @@
-import { PREFIX } from '../config.js';
-import { getUsuario as getRpgUser, salvarUsuario as saveRpgUser } from '../functions/rpg.js';
-import { getUsuario as getPokeUser, salvarUsuario as savePokeUser } from '../functions/pokemonDB.js';
-import { enviarBotoes, botaoLista } from '../functions/botoes.js';
+import { PREFIX } from '../../config.js';
+import { getUsuario as getRpgUser, salvarUsuario as saveRpgUser } from '../../functions/rpg.js';
+import { getUsuario as getPokeUser, salvarUsuario as savePokeUser } from '../../functions/pokemonDB.js';
+import { enviarBotoes, botaoLista } from '../../functions/botoes.js';
 
 export async function executeCambio(ctx) {
   const { client, msg, sender, jid, q, reply } = ctx;

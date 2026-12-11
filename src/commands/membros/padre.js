@@ -1,4 +1,4 @@
-import { GEMINI_API_KEY } from '../config.js';
+import { GEMINI_API_KEY } from '../../config.js';
 
 // Função para chamar a IA do Gemini
 async function chamarGemini(prompt) {

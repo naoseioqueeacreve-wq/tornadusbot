@@ -1,4 +1,4 @@
-import { PREFIX, BOT_NAME } from '../config.js';
+import { PREFIX, BOT_NAME } from '../../config.js';
 import {
   getUsuario,
   salvarUsuario,
@@ -6,7 +6,7 @@ import {
   transferirCoins,
   lerDB,
   salvarDB
-} from '../functions/rpg.js';
+} from '../../functions/rpg.js';
 import {
   CARGOS,
   FOTOS_CARGOS,
@@ -14,10 +14,10 @@ import {
   getProximoCargo,
   CASAS,
   PETS
-} from '../functions/rpgJobs.js';
+} from '../../functions/rpgJobs.js';
 
 // 🕹️ IMPORTAÇÃO DO SISTEMA DE BOTÕES
-import { enviarBotoes, botaoLista, botaoResposta } from '../functions/botoes.js';
+import { enviarBotoes, botaoLista, botaoResposta } from '../../functions/botoes.js';
 
 // =========================================
 // 🎲 FUNÇÃO PARA GERAR BOTÕES DE COMANDOS ALEATÓRIOS

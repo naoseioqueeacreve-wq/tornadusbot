@@ -1,6 +1,6 @@
-import { PREFIX } from '../config.js';
-import { isOwner, isAdmin } from '../functions/permissions.js';
-import { getGrupo, salvarGrupo } from '../functions/adminDB.js';
+import { PREFIX } from '../../config.js';
+import { isOwner, isAdmin } from '../../functions/permissions.js';
+import { getGrupo, salvarGrupo } from '../../functions/adminDB.js';
 
 export async function executeAntiLink(ctx) {
   const { reply, sender, groupMetadata, args, isGroup, msg } = ctx;

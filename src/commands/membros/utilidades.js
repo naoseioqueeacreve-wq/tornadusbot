@@ -1,5 +1,5 @@
-import { PREFIX, BOT_NAME, OWNER_NICK } from '../config.js';
-import { getUsuario } from '../functions/rpg.js';
+import { PREFIX, BOT_NAME, OWNER_NICK } from '../../config.js';
+import { getUsuario } from '../../functions/rpg.js';
 
 // =========================================
 // 1. /id
@@ -65,7 +65,7 @@ export async function executeReportar(ctx) {
     return reply(`📢 *REPORTAR*\n\nUse: ${PREFIX}reportar <descrição>\n💡 Exemplo: ${PREFIX}reportar o /menu não funciona`);
   }
 
-  const { OWNER_NUMBER } = await import('../config.js');
+  const { OWNER_NUMBER } = await import('../../config.js');
   const ownerJid = `${OWNER_NUMBER}@s.whatsapp.net`;
 
   const texto = `📢 *NOVO REPORT*\n\n👤 De: ${pushName}\n📞 ID: ${sender}\n📱 Chat: ${jid}\n\n📝 *Mensagem:*\n${q}`;
@@ -83,7 +83,7 @@ export async function executeReportar(ctx) {
 // =========================================
 export async function executeConvite(ctx) {
   const { reply, client, msg, isGroup, sender, groupMetadata } = ctx;
-  const { isAdmin, isOwner } = await import('../functions/permissions.js');
+  const { isAdmin, isOwner } = await import('../../functions/permissions.js');
 
   if (!isGroup) return reply('❌ Só funciona em grupos.');
   if (!isAdmin(sender, groupMetadata) && !isOwner(sender)) {

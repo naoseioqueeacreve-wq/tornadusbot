@@ -1,14 +1,14 @@
-import { PREFIX } from '../config.js';
+import { PREFIX } from '../../config.js';
 import {
   POKEBOLAS, ITENS, RARIDADES, IMAGENS, calcularCaptura,
   adicionarXpTreinador, xpNecessario
-} from '../functions/pokemon.js';
+} from '../../functions/pokemon.js';
 import {
   lerDB, salvarDB, getUsuario, salvarUsuario, setSpawnGrupo
-} from '../functions/pokemonDB.js';
+} from '../../functions/pokemonDB.js';
 import { delay } from '@whiskeysockets/baileys';
-import { isAdmin, isOwner } from '../functions/permissions.js';
-import { enviarBotoes, botaoLista, botaoResposta } from '../functions/botoes.js';
+import { isAdmin, isOwner } from '../../functions/permissions.js';
+import { enviarBotoes, botaoLista, botaoResposta } from '../../functions/botoes.js';
 
 // =========================================
 // FUNÇÃO AUXILIAR: INVENTÁRIO DE BOLAS

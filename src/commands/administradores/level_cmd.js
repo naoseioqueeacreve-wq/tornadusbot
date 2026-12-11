@@ -1,5 +1,5 @@
-import { toggleLevelMsg, getLevelUser, CARGOS_LEVEL } from '../functions/levelDB.js';
-import { isAdmin, isOwner } from '../functions/permissions.js';
+import { toggleLevelMsg, getLevelUser, CARGOS_LEVEL } from '../../functions/levelDB.js';
+import { isAdmin, isOwner } from '../../functions/permissions.js';
 
 // =========================================
 // COMANDO: !levelmsg on/off (ADM)

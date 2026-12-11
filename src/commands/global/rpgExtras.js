@@ -1,6 +1,6 @@
-import { PREFIX } from '../config.js';
-import { getUsuario, salvarUsuario } from '../functions/rpg.js';
-import { enviarBotoes, botaoLista, botaoResposta } from '../functions/botoes.js';
+import { PREFIX } from '../../config.js';
+import { getUsuario, salvarUsuario } from '../../functions/rpg.js';
+import { enviarBotoes, botaoLista, botaoResposta } from '../../functions/botoes.js';
 import { 
   getPesca, 
   salvarPesca,
@@ -14,7 +14,7 @@ import {
   divorciar, 
   getCasamento, 
   getParceiro 
-} from '../functions/rpgExtrasDB.js';
+} from '../../functions/rpgExtrasDB.js';
 
 // =========================================
 // DADOS DO SISTEMA DE PESCA
