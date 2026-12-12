@@ -25,7 +25,7 @@ import {
   extrairJid,
   identificadores,
   numeroTelefone
-} from './protecao.js';
+} from '../protecao/protecao.js';
 
 // =========================================
 // AUXILIARES
