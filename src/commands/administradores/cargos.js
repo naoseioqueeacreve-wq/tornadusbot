@@ -1,7 +1,7 @@
 import { PREFIX, OWNER_NUMBER } from '../../config.js';
 import { isAdmin, isOwner } from '../../functions/permissions.js';
 import { getText } from '../../functions/helpers.js';
-import { soDigitos, identificadores } from './protecao.js';
+import { soDigitos, identificadores } from '../protecao/protecao.js';
 
 // =========================================
 // AUXILIARES
