@@ -1,25 +1,36 @@
-import makeWASocket, {
-  DisconnectReason,
-  useMultiFileAuthState,
-  fetchLatestBaileysVersion,
-  Browsers
-} from '@whiskeysockets/baileys';
-import pino from 'pino';
-import readline from 'node:readline/promises';
-import { stdin as input, stdout as output } from 'node:process';
 import fs from 'node:fs';
 import { exec, execSync } from 'node:child_process';
 import { promisify } from 'node:util';
-import { handleMessage } from './index.js';
-import { BOT_NAME } from './config.js';
-import { iniciarSpawn } from './functions/pokemonSpawn.js';
-import { getGrupo } from './functions/adminDB.js';
-import { verificarEntradaListaNegra } from './commands/protecao.js';
-import { verificarEntradaGestao, iniciarAutoFechar } from './commands/gestao.js';
-import { verificarSaidaGrupo } from './commands/automacao.js';
-import { verificarAntiPayment } from './functions/antipaymente.js';
 
 const execAsync = promisify(exec);
+
+// ==========================================
+// 🔥 AUTO-INSTALADOR DE MÓDULOS
+// ==========================================
+if (!fs.existsSync('./node_modules') || !fs.existsSync('./node_modules/@whiskeysockets/baileys')) {
+  console.log('📦 Módulos não encontrados! Instalando dependências automaticamente...');
+  try {
+    execSync('npm install', { stdio: 'inherit' });
+    console.log('✅ Dependências instaladas com sucesso!');
+  } catch (e) {
+    console.error('❌ Erro ao instalar dependências:', e.message);
+  }
+}
+
+const { default: makeWASocket, DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion, Browsers } = await import('@whiskeysockets/baileys');
+const { default: pino } = await import('pino');
+const readline = await import('node:readline/promises');
+const { stdin: input, stdout: output } = await import('node:process');
+
+const { handleMessage } = await import('./index.js');
+const { BOT_NAME } = await import('./config.js');
+const { iniciarSpawn } = await import('./functions/pokemonSpawn.js');
+const { getGrupo } = await import('./functions/adminDB.js');
+const { verificarEntradaListaNegra } = await import('./commands/protecao/protecao.js');
+const { verificarEntradaGestao, iniciarAutoFechar } = await import('./commands/administradores/gestao.js');
+const { verificarSaidaGrupo } = await import('./commands/protecao/automacao.js');
+const { verificarAntiPayment } = await import('./functions/antipaymente.js');
+
 const logger = pino({ level: 'silent' });
 const SESSION_DIR = './session';
 const CREDS_PATH = `${SESSION_DIR}/creds.json`;
@@ -40,11 +51,9 @@ function log(cor, emoji, msg) {
   console.log(`${cor}[${hora}] ${emoji} ${msg}${colors.reset}`);
 }
 
-// ───────────── Estado global (mantido entre reconexões) ─────────────
-let modo = null; // { tipo: 'sessao' } | { tipo: 'codigo', phone } | { tipo: 'qr' }
+let modo = null;
 let dependenciasVerificadas = false;
 
-// ───────────── Dependências ─────────────
 async function verificarFFmpeg() {
   try {
     await execAsync('ffmpeg -version');
@@ -52,7 +61,6 @@ async function verificarFFmpeg() {
   } catch {
     log(colors.yellow, '⚠️', 'FFmpeg não encontrado. Tentando instalar...');
     try {
-      // "sudo -n" nunca pede senha (antes podia travar/falhar sem avisar)
       await execAsync('sudo -n apt-get update && sudo -n apt-get install -y ffmpeg', { timeout: 300000 });
       log(colors.green, '✅', 'FFmpeg instalado com sucesso!');
     } catch {
@@ -76,34 +84,23 @@ function corrigirSharpInterno() {
   } catch {}
 }
 
-async function verificarDependencias() {
-  log(colors.cyan, '🔍', 'Verificando dependências...');
-  // pino e baileys já são importados lá em cima, então não precisam estar aqui
-  for (const pkg of ['node-cron', 'simple-git', 'qrcode-terminal']) {
+async function verificarDependenciasExtras() {
+  log(colors.cyan, '🔍', 'Verificando dependências extras...');
+  const pkgs = ['node-cron', 'simple-git', 'qrcode-terminal', 'sharp', 'wa-sticker-formatter'];
+  
+  for (const pkg of pkgs) {
     try {
       await import(pkg);
     } catch {
       log(colors.yellow, '⏳', `Instalando ${pkg}...`);
       try {
         execSync(`npm install ${pkg}`, { stdio: 'inherit' });
-        log(colors.green, '✅', `${pkg} instalado!`);
-      } catch {
-        log(colors.red, '❌', `Falha ao instalar ${pkg}.`);
-      }
+      } catch {}
     }
-  }
-  try { await import('sharp'); } catch {
-    log(colors.yellow, '⚠️', 'Instalando sharp...');
-    try { execSync('npm install sharp', { stdio: 'inherit' }); } catch {}
-  }
-  try { await import('wa-sticker-formatter'); } catch {
-    log(colors.yellow, '⏳', 'Instalando wa-sticker-formatter...');
-    try { execSync('npm install wa-sticker-formatter', { stdio: 'inherit' }); } catch {}
   }
   corrigirSharpInterno();
 }
 
-// ───────────── Utilidades ─────────────
 async function atualizarRecado(client) {
   const recado = `🤖 ${BOT_NAME} | Online`;
   setTimeout(async () => {
@@ -137,8 +134,6 @@ function obterNumeroAntigo() {
   return creds?.me?.id?.split('@')[0]?.split(':')[0] || null;
 }
 
-// IMPORTANTE: o creds.json é criado logo no início, ANTES de o aparelho ser
-// pareado. Só consideramos a sessão válida se o pareamento foi concluído.
 function sessaoRegistrada() {
   const creds = lerCreds();
   return !!(creds && (creds.registered || creds.account));
@@ -150,7 +145,6 @@ function limparSessao() {
   }
 }
 
-// ───────────── Escolha do modo de conexão ─────────────
 async function escolherModo() {
   if (sessaoRegistrada()) {
     const numeroSalvo = obterNumeroAntigo();
@@ -209,7 +203,6 @@ async function exibirMenu() {
   return { tipo: 'codigo', phone };
 }
 
-// ───────────── Exibição de QR / código ─────────────
 async function mostrarCodigo(client, phone) {
   const code = await client.requestPairingCode(phone);
   const fmt = code.match(/.{1,4}/g)?.join('-') ?? code;
@@ -231,15 +224,13 @@ async function mostrarQR(qr) {
   console.log(`${colors.red}⚠️  O QR Code expira em cerca de 20 segundos e será renovado automaticamente.${colors.reset}\n`);
 }
 
-// ───────────── Conexão ─────────────
 export async function startConnect(silencioso = false) {
   if (!dependenciasVerificadas) {
-    await verificarDependencias();
+    await verificarDependenciasExtras();
     await verificarFFmpeg();
     dependenciasVerificadas = true;
   }
 
-  // Em reconexão automática, reaproveita o modo escolhido (sem abrir o menu de novo)
   if (!silencioso || !modo) {
     modo = await escolherModo();
   }
@@ -252,7 +243,6 @@ export async function startConnect(silencioso = false) {
 async function conectar() {
   const { state, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
 
-  // Sem a versão atual do WhatsApp Web, a conexão costuma ser recusada (erro 405)
   let version;
   try {
     ({ version } = await fetchLatestBaileysVersion());
@@ -265,7 +255,7 @@ async function conectar() {
     auth: state,
     logger,
     printQRInTerminal: false,
-    browser: Browsers.ubuntu('Chrome') // necessário para o código de pareamento funcionar bem
+    browser: Browsers.ubuntu('Chrome')
   });
 
   client.ev.on('creds.update', saveCreds);
@@ -286,7 +276,6 @@ async function conectar() {
     } else if (modo?.tipo === 'qr') {
       await mostrarQR(qr);
     } else {
-      // Tinha uma sessão salva, mas o WhatsApp pediu pareamento: sessão inválida
       log(colors.red, '❌', 'Sessão salva inválida. Apagando e pedindo nova conexão...');
       limparSessao();
       modo = null;
@@ -307,7 +296,6 @@ function configurarListeners(client) {
       console.log(`\n${colors.green}╔══════════════════════════════╗${colors.reset}`);
       console.log(`${colors.green}║   🎉 BOT CONECTADO!          ║${colors.reset}`);
       console.log(`${colors.green}╚══════════════════════════════╝\n${colors.reset}`);
-      // Depois de conectar, esta sessão passa a ser reaproveitada nas reconexões
       if (modo?.tipo !== 'sessao') modo = { tipo: 'sessao' };
       await atualizarRecado(client);
       try {
@@ -321,7 +309,6 @@ function configurarListeners(client) {
     if (connection === 'close') {
       const statusCode = lastDisconnect?.error?.output?.statusCode;
 
-      // Outra instância do bot abriu a mesma sessão: reconectar só gera um loop infinito
       if (statusCode === DisconnectReason.connectionReplaced) {
         log(colors.red, '❌', 'Sessão aberta em outro lugar (conexão substituída). Encerrando.');
         process.exit(1);
@@ -351,7 +338,6 @@ function configurarListeners(client) {
       try {
         if (!msg.message || msg.key.fromMe) continue;
 
-        // 🚨 Verifica Anti-Payment
         const bloqueado = await verificarAntiPayment(client, msg);
         if (bloqueado) continue;
 
@@ -361,7 +347,6 @@ function configurarListeners(client) {
         log(colors.cyan, '📥', `${pushName} (${sender.split('@')[0]})${isGroup ? ` › ${msg.key.remoteJid.split('@')[0]}` : ''}`);
         await handleMessage(client, msg);
       } catch (e) {
-        // Um erro em UM comando não pode derrubar o bot inteiro
         log(colors.red, '❌', `Erro ao processar mensagem: ${e?.stack || e}`);
       }
     }
@@ -467,7 +452,6 @@ function configurarAntiCall(client) {
   });
 }
 
-// Evita que qualquer erro solto derrube o processo
 process.on('unhandledRejection', (e) => log(colors.red, '❌', `Promise rejeitada: ${e?.stack || e}`));
 process.on('uncaughtException', (e) => log(colors.red, '❌', `Erro não capturado: ${e?.stack || e}`));
 
