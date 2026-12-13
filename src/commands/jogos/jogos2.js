@@ -659,3 +659,83 @@ export async function executeRespStop(ctx) {
     `💡 Todas devem começar com *${jogo.letra}*!`
   );
 }
+// =========================================
+// 📊 SISTEMA DE MEDIDORES COM BARRA VISUAL
+// =========================================
+
+function criarMedidor({ titulo, frase, niveis }) {
+  return async (ctx) => {
+    const { reply, msg, sender } = ctx;
+    
+    // Pega quem foi mencionado, quem foi respondido, ou quem digitou o comando
+    const info = msg.message?.extendedTextMessage?.contextInfo;
+    const alvo = info?.mentionedJid?.[0] || info?.participant || sender;
+    const nomeAlvo = alvo.split('@')[0].split(':')[0];
+
+    // Gera a porcentagem (0 a 100) e a barra (10 blocos)
+    const pct = Math.floor(Math.random() * 101);
+    const cheios = Math.round(pct / 10);
+    const barra = '█'.repeat(cheios) + '░'.repeat(10 - cheios);
+    
+    // Define o comentário baseado na % (0 a 34%, 35 a 69%, 70 a 100%)
+    const comentario = niveis[pct < 35 ? 0 : pct < 70 ? 1 : 2];
+
+    const texto = `${titulo}\n\n@${nomeAlvo} ${frase} *${pct}%*\n\n[ ${barra} ]\n\n${comentario}`;
+    
+    return reply(texto, { mentions: [alvo] });
+  };
+}
+
+// =========================================
+// MEDIDORES CRIADOS
+// =========================================
+
+export const executeBonito = criarMedidor({
+  titulo: '✨ *MEDIDOR DE BELEZA*',
+  frase: 'está com',
+  niveis: [
+    '🫣 Eita... passou longe da beleza, mas o que importa é o interior!',
+    '🙃 Tem seu charme, mas não para o trânsito.',
+    '😍 PERFEIÇÃO ABSOLUTA! Chama a atenção por onde passa.'
+  ]
+});
+
+export const executeQI = criarMedidor({
+  titulo: '🧠 *TESTE DE QI*',
+  frase: 'está operando com',
+  niveis: [
+    '🪁 Cérebro no modo avião. Esqueceu como respira?',
+    '🍔 Inteligência normal. Sabe o básico pra sobreviver.',
+    '🚀 GÊNIO! Você é o Einstein do grupo.'
+  ]
+});
+
+export const executeAzar = criarMedidor({
+  titulo: '🍀 *MEDIDOR DE AZAR*',
+  frase: 'está com',
+  niveis: [
+    '🤑 Sortudo(a)! Pode jogar no bicho que você acerta.',
+    '😐 Dia normal. Nada de muito ruim vai acontecer.',
+    '🚨 NÃO SAIA DE CASA HOJE! Olhe pros dois lados antes de respirar.'
+  ]
+});
+
+export const executeCarisma = criarMedidor({
+  titulo: '🗣️ *MEDIDOR DE CARISMA*',
+  frase: 'está com',
+  niveis: [
+    '👻 Modo fantasma ativado. Prefere ficar no canto.',
+    '😎 Alma da conversa, mas não é o centro das atenções.',
+    '👑 LÍDER NATO! Se você falar "pula", o grupo inteiro pula.'
+  ]
+});
+
+export const executeFedorento = criarMedidor({
+  titulo: '🤢 *MEDIDOR DE CHEIRO*',
+  frase: 'está cheirando a',
+  niveis: [
+    '🌸 Cheiroso(a)! Acabou de sair do banho.',
+    '🧼 Cheirinho de pessoa normal. Desodorante em dia.',
+    '💀 SOCORRO! Chama os bombeiros, tem gás tóxico vazando aqui.'
+  ]
+});
