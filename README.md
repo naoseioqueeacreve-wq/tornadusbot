@@ -1,55 +1,85 @@
-# 🤖 Freddy Bot - O seu assistente definitivo para WhatsApp!
+# ⚡ Pikachu Bot - Seu assistente definitivo para WhatsApp!
 
-Um bot completo, moderno e altamente personalizável para WhatsApp, desenvolvido em **Node.js** com a biblioteca **Baileys**. Ele foi criado para transformar a experiência do seu grupo, trazendo diversão, automação, segurança e um sistema de RPG imersivo.
+Um bot completo, moderno e personalizável para WhatsApp, feito em **Node.js** com a biblioteca **Baileys**. Diversão, automação, segurança e um RPG completo para transformar a experiência do seu grupo.
 
 ---
 
 ## 🚀 Funcionalidades
 
 ### 🎮 Jogos e Diversão
-*   **Sistema Pokémon:** Capture, batalhe e treine seus próprios Pokémons (com sistema de raridade, spawns automáticos, lojas e economia própria).
-*   **FNAF (Five Nights at Freddy's):** Um minigame completo de terror para jogar no grupo.
-*   **Jogos Clássicos:** Jogo da velha, Blackjack (21), Roleta Russa, Anagramas, Caça-palavras e muito mais.
-*   **Interação:** Comandos de interação social como abraçar, beijar, elogiar, ship e porcentagens.
+* **Pokémon:** capture, alimente, troque e batalhe, com spawns automáticos, raids, passe, lojas e câmbio de moedas.
+* **FNAF:** minigame de terror com câmeras, portas e luzes.
+* **Jogos clássicos:** velha, forca, 21 (blackjack), roleta-russa, pedra-papel-tesoura, memória, stop, anagrama e adivinhação.
+* **Desafios:** quiz de animais, bandeiras, matemática, quebra-cabeça, verdade ou desafio, eu nunca e Akinator.
+* **Interação:** abraçar, beijar, elogiar, ship e sorteios.
+* **Porcentagem com imagem (modo gamer):** `/sortudo`, `/viciado`, `/noob`, `/pro`, `/rico`, `/pobre` e `/gado`.
 
-### 🏦 Sistema de RPG e Economia
-*   Trabalhe, roube, invista e faça o seu império no banco.
-*   Compre casas, pets, fazendas, cidades e crie seu próprio clã.
-*   Sistema de casamento entre os membros do grupo.
-*   Sistema de XP, níveis, buffs e poções.
+### 🏦 RPG e Economia
+* Trabalhe, aposte, invista, roube, faça pix e empréstimos no banco.
+* Compre casas, pets e fazendas, construa cidades e crie seu clã.
+* Pesca, exploração, arena, caixas, inventário e rankings.
+* Casamento entre membros, bônus diário, XP, níveis, buffs e poções.
 
-### 🛡️ Moderação e Segurança (Para Admins)
-*   **Antibots:** Sistema inteligente para detectar e remover outros bots.
-*   **Proteções:** Antilink, Antifake, Antipalavrão, Antispam, Anti-call e Anti-PV.
-*   **Gestão:** Sistema de advertências (Warns) que bane automaticamente, mute/desmute, e boas-vindas personalizadas com fotos.
-*   **Fechamento Automático:** Horários programados para o grupo fechar e abrir sozinho.
+### 🛡️ Moderação e Segurança (Admins)
+* **Proteções:** anti-bot, antilink, antifake, antipalavrão, antispam, antimídia, antimarcação, anti-pagamento, anti-ligação, anti-PV e blacklist.
+* **Gestão:** advertências, mute, banir, promover, rebaixar, apagar mensagens, marcar todos e remover inativos.
+* **Grupo:** boas-vindas e despedida personalizadas, regras, filtros, nome e foto do grupo.
+* **Automação:** abrir e fechar o grupo, inclusive com fechamento automático.
 
-### 🧠 Inteligência Artificial e Utilidades
-*   Integração com a **API do Gemini (Google)** para conversas e comandos de IA.
-*   Downloads rápidos: YouTube (MP3/MP4), Reddit, Snapchat, Gdrive e Spotify.
-*   Ferramentas: Criador de Figurinhas (Stickers), clonagem de áudio, IMC, calculadora, gerador de senhas, clima em tempo real e muito mais.
+### 🧠 Inteligência Artificial
+* Conversas com a **API Gemini (Google)**.
+* Modo IA no grupo com personalidade ajustável.
 
-### ⚙️ Sistema de Auto-Atualização
-*   **Atualização em Tempo Real:** O bot possui um sistema inteligente de atualização via GitHub. O dono do bot pode usar o comando `/atualizarbot` e o bot baixará as mudanças, instalará novas dependências e reiniciará sozinho **sem perder o banco de dados ou as configurações**.
+### 📥 Downloads e Utilidades
+* YouTube (MP3/MP4), Reddit, Snapchat, Google Drive, Pinterest e playlists do Spotify.
+* Busca no YouTube e na Play Store, letras de músicas e metadinhas.
+* Figurinhas, figurinhas animadas, figurinha com som, figurinha para imagem e GIF.
+* Clima, calculadora, IMC, juros, regra de três, gerador de senhas, Morse, binário e Base64.
+
+### ✨ Extras
+* Menus interativos com botões e listas.
+* Sugestão "Você quis dizer?" para comandos digitados errado.
+* Aviso de ausência (AFK).
+* Menus religioso e católico, com santo do dia.
+
+### 👑 Dono e VIP
+* Comandos personalizados e foto por comando.
+* Área VIP, sistema de aluguel do bot e parcerias.
+* Controle de anti-flood, horário desligado e leitura automática.
+* Entrar e sair de grupos, ligar e desligar o bot.
+
+### ⚙️ Atualização pelo WhatsApp
+O dono usa `/atualizacao` para verificar e instalar novidades direto do GitHub.
 
 ---
 
-## 🛠️ Tecnologias Utilizadas
-*   [Node.js](https://nodejs.org/) (v22+)
-*   [Baileys (@whiskeysockets/baileys)](https://github.com/WhiskeySockets/Baileys) - Conexão com WhatsApp
-*   [Simple-Git](https://github.com/steveukx/git-js) - Sistema de atualização
-*   [Sharp](https://sharp.pixelplumbing.com/) & [Wa-Sticker-Formatter](https://github.com/AlenVelocity/wa-sticker-formatter) - Criação de Stickers
-*   [Gemini API](https://deepmind.google/technologies/gemini/) - Inteligência Artificial
+## 🛠️ Tecnologias
+* [Node.js](https://nodejs.org/) (v22 ou superior)
+* [Baileys](https://github.com/WhiskeySockets/Baileys): conexão com o WhatsApp
+* [Simple-Git](https://github.com/steveukx/git-js): atualização
+* [Sharp](https://sharp.pixelplumbing.com/) e [Wa-Sticker-Formatter](https://github.com/AlenVelocity/wa-sticker-formatter): figurinhas
+* [Gemini API](https://ai.google.dev/): inteligência artificial
 
 ---
 
 ## 📦 Como Instalar e Rodar
 
 ### Pré-requisitos
-*   Node.js instalado (versão 18 ou superior).
-*   FFmpeg instalado no sistema (necessário para conversão de áudio/vídeo).
+* Node.js 22 ou superior
+* Git
+* FFmpeg (conversão de áudio e vídeo)
 
-### Passo a Passo
-1. Clone o repositório:
+1. Instale as dependências:
    ```bash
-   git clone https://github.com/naoseioqueeacreve-wq/tornadusbot.git
+   npm install
+   ```
+2. Configure o arquivo `config.js`:
+   * `BOT_NAME`: `Pikachu Bot`
+   * `PREFIX`: prefixo dos comandos (ex.: `/`)
+   * `GRUPO_SUPORTE`: ID do grupo de suporte
+   * `GEMINI_API_KEY`: sua chave do Gemini (não publique a chave no GitHub)
+3. Inicie o bot:
+   ```bash
+   npm start
+   ```
+4. Conecte seu WhatsApp seguindo as instruções exibidas no terminal.
