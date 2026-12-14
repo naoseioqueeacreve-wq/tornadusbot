@@ -35,11 +35,15 @@ import { comandosAdmin } from './commands/administradores/index.js';
 import { comandosMenu } from './commands/menus/index.js';
 import { comandosGlobal } from './commands/global/index.js';
 import { comandosMembros } from './commands/membros/index.js';
-import { comandosJogos } from './commands/jogos/index.js'; // <--- AQUI ESTÃO OS NOVOS JOGOS
+import { comandosJogos } from './commands/jogos/index.js';
 import { comandosProtecao } from './commands/protecao/index.js';
 import { comandosDownloads } from './commands/downloads/index.js';
 import { comandosIA } from './commands/ia/index.js';
 import { comandosApis } from './commands/apis/index.js';
+
+// ✅ IMPORTS ESPECÍFICOS (Para consertar o erro de ReferenceError)
+import { isBotRestrito } from './commands/dono/owner.js';
+import { estaNoModoIA, responderAutomatico } from './commands/ia/ia.js';
 
 // =========================================
 // 🗺️ MAPA UNIFICADO DE COMANDOS
@@ -367,6 +371,11 @@ export async function handleMessage(client, msg) {
         }
       }
     }
+  }
+
+  if (jid === GRUPO_SUPORTE && estaNoModoIA(sender) && !body.startsWith(PREFIX)) {
+    await responderAutomatico(client, msg, sender, pushName, body);
+    return;
   }
 
   if (isGroup && !body.startsWith(PREFIX)) {
