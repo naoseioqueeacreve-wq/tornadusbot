@@ -29,6 +29,9 @@ export async function executeMenuGame(ctx) {
     `│  ╰┈➤ 😈 ${PREFIX}vdd\n` +
     `│  ╰┈➤ 🍻 ${PREFIX}eununca\n` +
     `│  ╰┈➤ 🦁 ${PREFIX}quizanimal\n` +
+    `│  ╰┈➤ 🤗 ${PREFIX}abracar @user\n` +
+    `│  ╰┈➤ 💋 ${PREFIX}beijar @user\n` +
+    `│  ╰┈➤ 🥰 ${PREFIX}elogiar @user\n` +
     `│\n` +
     `│  𖹭 📊 𝗠𝗘𝗗𝗜𝗗𝗢𝗥𝗘𝗦 𖹭\n` +
     `│  ╰┈➤ ✨ ${PREFIX}bonito\n` +
@@ -36,6 +39,11 @@ export async function executeMenuGame(ctx) {
     `│  ╰┈➤ 🍀 ${PREFIX}azar\n` +
     `│  ╰┈➤ 🗣️ ${PREFIX}carisma\n` +
     `│  ╰┈➤ 🤢 ${PREFIX}fedorento\n` +
+    `│  ╰┈➤ 🏳️‍🌈 ${PREFIX}gay\n` +
+    `│  ╰┈➤ 🐂 ${PREFIX}corno\n` +
+    `│  ╰┈➤ 💋 ${PREFIX}beijo\n` +
+    `│  ╰┈➤ 🚢 ${PREFIX}ship @user\n` +
+    `│  ╰┈➤ ❓ ${PREFIX}quem\n` +
     `│\n` +
     `│  𖹭 👻 𝗙𝗡𝗔𝗙 𖹭\n` +
     `│  ╰┈➤ 🐻 ${PREFIX}modofnaf\n` +
@@ -55,4 +63,4 @@ export async function executeMenuGame(ctx) {
     if (foto) return reply(menuText, { image: foto, mentions: [sender] });
     return reply(menuText, { mentions: [sender] });
   }
-                                      }
+}
